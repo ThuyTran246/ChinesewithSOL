@@ -6,6 +6,13 @@ const DAY = 864e5;
 const TZ = 7 * 3600e3; // Asia/Ho_Chi_Minh
 export const vnDay = (t = Date.now()) => Math.floor((t + TZ) / DAY);
 export const weekStart = (d) => d - ((d + 3) % 7); // Monday of the week (day 0 = Thu 1970-01-01)
+const ymOf = (d) => { const t = new Date(d * DAY); return [t.getUTCFullYear(), t.getUTCMonth()]; };
+const XPD_DAYS = 400;
+const KINDS = ["daily", "quiz", "unit", "speed", "write", "type", "read"];
+const lessonId = (v) => {
+  if (typeof v === "string" && /^[a-z0-9-]{1,16}$/.test(v)) return v;
+  return int(v, 0, 99);
+};
 
 const STUDENT_DAYS = 120;
 const ADMIN_HOURS = 24;
@@ -83,21 +90,38 @@ async function readSession(store, req) {
 
 // ---- progress / stats ----
 function emptyProg() {
-  return { p: {}, cur: 1, xp: 0, streak: 0, last: null, done: 0, hist: [] };
+  return { p: {}, cur: 1, xp: 0, streak: 0, last: null, done: 0, hist: [], u: {}, xpd: {} };
 }
 export function summarize(pr, today = vnDay()) {
   pr = pr || emptyProg();
   const ws = weekStart(today);
-  let weekXp = 0, weekSessions = 0, weekSecs = 0, totalSecs = 0;
+  let weekXp = 0, monthXp = 0, yearXp = 0, weekSessions = 0, weekSecs = 0, totalSecs = 0;
+  const [ty, tm] = ymOf(today);
+  const xpd = pr.xpd && typeof pr.xpd === "object" ? pr.xpd : null;
   for (const h of pr.hist || []) {
     totalSecs += h.secs || 0;
-    if (vnDay(h.at) >= ws) { weekXp += h.xp || 0; weekSessions++; weekSecs += h.secs || 0; }
+    const d = vnDay(h.at);
+    if (d >= ws) { weekSessions++; weekSecs += h.secs || 0; }
+    if (!xpd) {
+      const [y, m] = ymOf(d);
+      if (d >= ws) weekXp += h.xp || 0;
+      if (y === ty) { yearXp += h.xp || 0; if (m === tm) monthXp += h.xp || 0; }
+    }
+  }
+  if (xpd) {
+    for (const [k, v] of Object.entries(xpd)) {
+      const d = Number(k), x = Number(v) || 0;
+      if (d > today) continue;
+      const [y, m] = ymOf(d);
+      if (d >= ws) weekXp += x;
+      if (y === ty) { yearXp += x; if (m === tm) monthXp += x; }
+    }
   }
   const streak = pr.last != null && pr.last >= today - 1 ? pr.streak || 0 : 0;
   const known = Object.values(pr.p || {}).filter((r) => r && r.b >= 2).length;
   const seen = Object.keys(pr.p || {}).length;
   return {
-    xp: pr.xp || 0, weekXp, weekSessions, weekMins: Math.round(weekSecs / 60), totalMins: Math.round(totalSecs / 60),
+    xp: pr.xp || 0, weekXp, monthXp, yearXp, weekSessions, weekMins: Math.round(weekSecs / 60), totalMins: Math.round(totalSecs / 60),
     streak, lastDay: pr.last, lastAt: (pr.hist || []).at(-1)?.at || null, sessions: pr.done || 0, known, seen, cur: pr.cur || 1,
   };
 }
@@ -149,7 +173,7 @@ async function login(store, body) {
 
 async function me(store, a) {
   const pr = (await getJ(store, K.prog(a.student.phone))) || emptyProg();
-  return json({ student: publicStudent(a.student), progress: { p: pr.p || {}, cur: pr.cur || 1 }, stats: summarize(pr) });
+  return json({ student: publicStudent(a.student), progress: { p: pr.p || {}, cur: pr.cur || 1, u: pr.u || {} }, stats: summarize(pr) });
 }
 
 async function saveProgress(store, a, body) {
@@ -167,7 +191,8 @@ async function finishSession(store, a, body) {
   const key = K.prog(a.student.phone);
   const pr = (await getJ(store, key)) || emptyProg();
   if (body.p) pr.p = { ...(pr.p || {}), ...sanitizeCards(body.p) };
-  const kind = body.kind === "daily" ? "daily" : "quiz";
+  const kind = KINDS.includes(body.kind) ? body.kind : "quiz";
+  const lesson = lessonId(body.lesson);
   const total = int(body.total, 0, 60);
   const score = Math.min(int(body.score, 0, 60), total);
   const learned = int(body.learned, 0, 30);
@@ -175,16 +200,25 @@ async function finishSession(store, a, body) {
   const secs = int(body.secs, 0, 3 * 3600);
   const xp = score * 10 + learned * 5 + reviewed * 2 + (kind === "daily" ? 20 : 0);
   const today = vnDay();
+  pr.xpd = pr.xpd && typeof pr.xpd === "object" ? pr.xpd : {};
+  for (const k of Object.keys(pr.xpd)) if (Number(k) < today - XPD_DAYS) delete pr.xpd[k];
+  pr.xpd[today] = (pr.xpd[today] || 0) + xp;
+  if (typeof lesson === "string" && total > 0 && kind === "unit") {
+    pr.u = pr.u && typeof pr.u === "object" ? pr.u : {};
+    const pct = Math.round((score / total) * 100);
+    const old = pr.u[lesson] || { best: 0, n: 0 };
+    pr.u[lesson] = { best: Math.max(old.best || 0, pct), n: (old.n || 0) + 1, at: Date.now() };
+  }
   if (pr.last !== today) {
     pr.streak = pr.last === today - 1 ? (pr.streak || 0) + 1 : 1;
     pr.last = today;
   }
   pr.xp = (pr.xp || 0) + xp;
   pr.done = (pr.done || 0) + 1;
-  pr.hist = [...(pr.hist || []), { at: Date.now(), kind, lesson: int(body.lesson, 0, 99), score, total, learned, reviewed, secs, xp }].slice(-HIST_MAX);
+  pr.hist = [...(pr.hist || []), { at: Date.now(), kind, lesson, score, total, learned, reviewed, secs, xp }].slice(-HIST_MAX);
   pr.updatedAt = Date.now();
   await put(store, key, pr);
-  return json({ gained: xp, stats: summarize(pr) });
+  return json({ gained: xp, stats: summarize(pr), u: pr.u || {} });
 }
 
 async function loadAll(store) {
@@ -207,10 +241,10 @@ async function leaderboard(store, a) {
     .map((r) => ({ phone: r.st.phone, name: r.st.name, cls: r.st.cls || "", ...summarize(r.pr, today) }));
   const by = (f) => [...rows].sort((x, y) => y[f] - x[f] || y.xp - x.xp || x.name.localeCompare(y.name));
   const pack = (list) => {
-    const out = list.map((r, i) => ({ rank: i + 1, name: r.name, cls: r.cls, weekXp: r.weekXp, xp: r.xp, streak: r.streak, me: r.phone === a.student.phone }));
+    const out = list.map((r, i) => ({ rank: i + 1, name: r.name, cls: r.cls, weekXp: r.weekXp, monthXp: r.monthXp, yearXp: r.yearXp, xp: r.xp, streak: r.streak, me: r.phone === a.student.phone }));
     return { top: out.slice(0, 20), mine: out.find((r) => r.me) || null, count: out.length };
   };
-  return json({ week: pack(by("weekXp")), all: pack(by("xp")) });
+  return json({ week: pack(by("weekXp")), month: pack(by("monthXp")), year: pack(by("yearXp")), all: pack(by("xp")) });
 }
 
 // ---- admin ----

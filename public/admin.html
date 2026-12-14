@@ -60,6 +60,7 @@ dialog::backdrop{background:rgba(20,0,6,.45)}
 <header><div class="hin"><h1>Quản lý học viên<small>Chinese with SOL · App tự học</small></h1><a href="/" target="_blank" rel="noopener">Mở app học</a><button id="logout" class="hidden" style="background:rgba(255,255,255,.18);color:#fff">Đăng xuất</button></div></header>
 <main id="app"><p class="muted">Đang tải…</p></main>
 <dialog id="dlg"></dialog>
+<script src="/course.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
@@ -143,14 +144,14 @@ function dash(){
   $('#reload').onclick=async()=>{data=await api('/admin/students');dash()};
   table();
 }
-const COLS=[['name','Tên'],['phone','Số điện thoại','hide-sm'],['cls','Lớp'],['lastAt','Học gần nhất'],['streak','Chuỗi','num'],['weekSessions','Lượt tuần','num hide-sm'],['weekMins','Phút tuần','num hide-sm'],['known','Từ đã nhớ','num'],['weekXp','XP tuần','num'],['xp','Tổng XP','num hide-sm']];
+const COLS=[['name','Tên'],['phone','Số điện thoại','hide-sm'],['cls','Lớp'],['lastAt','Học gần nhất'],['streak','Chuỗi','num'],['weekSessions','Lượt tuần','num hide-sm'],['weekMins','Phút tuần','num hide-sm'],['known','Từ đã nhớ','num'],['weekXp','XP tuần','num'],['monthXp','XP tháng','num hide-sm'],['xp','Tổng XP','num hide-sm']];
 function rowsFiltered(){const q=filter.q.trim().toLowerCase();return data.students.filter(s=>(!filter.cls||s.cls===filter.cls)&&(!q||s.name.toLowerCase().includes(q)||s.phone.includes(q.replace(/\s/g,''))))
   .sort((a,b)=>{const k=sort.k;let x=a[k]??'',y=b[k]??'';if(typeof x==='number'||typeof y==='number'){x=+x||0;y=+y||0;return (x-y)*sort.dir}return String(x).localeCompare(String(y),'vi')*sort.dir||a.name.localeCompare(b.name,'vi')})}
 function table(){
   const R=rowsFiltered();
   $('#tbl').innerHTML=R.length?`<table><thead><tr>${COLS.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}">${l}${sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</th>`).join('')}<th></th></tr></thead><tbody>${R.map(s=>`<tr class="click" data-p="${s.phone}">
    <td><b>${esc(s.name)}</b></td><td class="hide-sm">${esc(s.phone)}</td><td>${esc(s.cls)}</td><td>${ago(s.lastAt)}</td>
-   <td class="num">${s.streak}</td><td class="num hide-sm">${s.weekSessions}</td><td class="num hide-sm">${s.weekMins}</td><td class="num">${s.known}</td><td class="num">${s.weekXp}</td><td class="num hide-sm">${s.xp}</td>
+   <td class="num">${s.streak}</td><td class="num hide-sm">${s.weekSessions}</td><td class="num hide-sm">${s.weekMins}</td><td class="num">${s.known}</td><td class="num">${s.weekXp}</td><td class="num hide-sm">${s.monthXp||0}</td><td class="num hide-sm">${s.xp}</td>
    <td>${!s.active?'<span class="tag off">Đã khoá</span>':s.locked?'<span class="tag warn">Sai mã nhiều lần</span>':''}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa có học viên nào. Chị thêm ở ô phía trên nhé.</p>';
   $('#tbl').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sort={k,dir:sort.k===k?-sort.dir:(['name','cls','phone'].includes(k)?1:-1)};table()});
   $('#tbl').querySelectorAll('tr[data-p]').forEach(tr=>tr.onclick=()=>detail(tr.dataset.p));
@@ -183,13 +184,15 @@ function download(name,rows){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+c],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
 function csv(){
-  download('hoc-vien-'+new Date().toISOString().slice(0,10)+'.csv',[['Tên','Số điện thoại','Lớp','Trạng thái','Học gần nhất','Chuỗi ngày','Lượt tuần này','Phút tuần này','Tổng phút','Tổng lượt','Từ đã nhớ','XP tuần','Tổng XP','Ghi chú'],
-   ...rowsFiltered().map(s=>[s.name,s.phone,s.cls,s.active?'Đang mở':'Đã khoá',s.lastAt?fmtTime(s.lastAt):'Chưa học',s.streak,s.weekSessions,s.weekMins,s.totalMins,s.sessions,s.known,s.weekXp,s.xp,s.note])]);
+  download('hoc-vien-'+new Date().toISOString().slice(0,10)+'.csv',[['Tên','Số điện thoại','Lớp','Trạng thái','Học gần nhất','Chuỗi ngày','Lượt tuần này','Phút tuần này','Tổng phút','Tổng lượt','Từ đã nhớ','XP tuần','XP tháng','XP năm','Tổng XP','Ghi chú'],
+   ...rowsFiltered().map(s=>[s.name,s.phone,s.cls,s.active?'Đang mở':'Đã khoá',s.lastAt?fmtTime(s.lastAt):'Chưa học',s.streak,s.weekSessions,s.weekMins,s.totalMins,s.sessions,s.known,s.weekXp,s.monthXp||0,s.yearXp||0,s.xp,s.note])]);
 }
 async function detail(phone){
   let j;try{j=await api('/admin/students/'+encodeURIComponent(phone))}catch(e){return toast(e.message)}
   const s=j.student,H=j.hist;
-  const kind=h=>h.kind==='daily'?'Bài hằng ngày':'Luyện tập Bài '+h.lesson;
+  const KIND={daily:'Bài hằng ngày',quiz:'Luyện tập',unit:'Bài tập',speed:'Thử thách 60 giây',write:'Tập viết',type:'Đánh máy',read:'Luyện đọc'};
+  const UN=typeof SOL!=="undefined"?SOL.UNIT_NAMES:{};
+  const kind=h=>h.kind==='daily'?KIND.daily:(KIND[h.kind]||'Luyện tập')+' · '+(typeof h.lesson==='string'?(UN[h.lesson]||h.lesson):'Bài '+h.lesson);
   dlg.innerHTML=`<div class="dh"><h2>${esc(s.name)} <span class="muted" style="font-weight:500;font-size:14px">${esc(s.phone)}</span></h2><button id="x" aria-label="Đóng">Đóng</button></div>
   <div class="db">
    <div class="stats" style="margin-bottom:12px">
