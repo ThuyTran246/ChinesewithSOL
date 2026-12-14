@@ -32,7 +32,7 @@ function groupPick(groups, q) {
 function mcRow(r, extra) {
   const [q, o, info, say, show] = r;
   const opts = sh(o);
-  return Object.assign({ k: 'mc', q, opts, a: opts.indexOf(o[0]), info: info || '', say: say || null, show: show || null }, extra || {});
+  return Object.assign({ k: 'mc', q, opts, a: opts.indexOf(o[0]), info: info || '', say: (AUDIO && say) || null, show: show || null }, extra || {});
 }
 const mcFrom = (bank, n, extra) => take(bank, n).map(r => mcRow(r, extra));
 // hear a word, choose its pinyin among tone variants
@@ -139,45 +139,56 @@ const SYL1 = [
 
 // ---------- Nhập môn: rule banks ----------
 const TM_MC = [
-  ['Nhóm nào gồm toàn âm bật hơi?', ['p t k q ch c', 'b d g j zh z', 'm n l r', 'f h x sh s'], 'Âm bật hơi: để tờ giấy trước miệng, đọc thấy giấy rung mạnh.'],
-  ['j, q, x chỉ ghép với vần bắt đầu bằng chữ nào?', ['i hoặc ü', 'a hoặc o', 'e hoặc u', 'vần nào cũng được'], 'Ví dụ: jiā 家, qù 去, xué 学 (u ở đây là ü).'],
-  ['Khi đọc zh, ch, sh, r thì lưỡi làm gì?', ['Cong lên gần vòm miệng', 'Đặt phẳng sau răng trên', 'Thè ra giữa hai răng', 'Để yên không động'], 'Nhóm uốn lưỡi: 中 zhōng, 吃 chī, 是 shì, 人 rén.'],
-  ['n khác l thế nào?', ['n có hơi ra mũi, l không ra mũi', 'n bật hơi, l không bật hơi', 'Hai âm đọc như nhau', 'l có hơi ra mũi, n không'], 'Bịt mũi đọc thử: đọc l vẫn rõ, đọc n bị nghẹt.'],
-  ['Âm nào đọc gần “ph” tiếng Việt?', ['f', 'p', 'b', 'h'], 'f như ph: 飞 fēi.'],
-  ['Âm nào đọc gần “th” tiếng Việt?', ['t', 'd', 'zh', 's'], 't bật hơi như th: 他 tā.'],
-  ['b đọc gần âm nào tiếng Việt?', ['p (không bật hơi)', 'b', 'ph', 'm'], 'b không bật hơi, gần p tiếng Việt: 爸 bà.'],
-  ['z khác zh thế nào?', ['z lưỡi phẳng sau răng, zh lưỡi cong lên', 'z cong lưỡi, zh lưỡi phẳng', 'Giống nhau', 'z bật hơi, zh không'], '再 zài và 这 zhè.'],
-  ['c giống z nhưng khác ở điểm nào?', ['c bật hơi mạnh', 'c cong lưỡi', 'c đọc qua mũi', 'Không khác'], '从 cóng bật hơi, 再 zài không bật hơi.'],
-  ['Tiếng Trung có bao nhiêu thanh mẫu?', ['21', '36', '4', '26'], 'y và w chỉ dùng để viết, không tính là thanh mẫu.'],
-  ['k đọc gần âm nào tiếng Việt?', ['kh', 'c', 'g', 'h'], 'k bật hơi, nghe gần kh: 可 kě.'],
+  ['b, d, g trong pinyin đọc thế nào?', ['Không bật hơi và không rung dây thanh: gần p, t, c của tiếng Việt', 'Như b, đ, g tiếng Việt', 'Bật hơi mạnh', 'Đọc qua mũi'], 'Lỗi hay gặp của người Việt là đọc 爸 bà thành “bà” nặng tiếng. Đúng là gần “pà”, nhẹ và gọn.'],
+  ['Tiếng Trung phân biệt b với p, d với t, g với k bằng gì?', ['Có bật luồng hơi hay không', 'Có rung dây thanh hay không', 'Độ cao của giọng', 'Độ dài của âm'], 'Cả 6 cặp b-p, d-t, g-k, j-q, zh-ch, z-c đều không rung dây thanh. Khác nhau chỉ ở luồng hơi.'],
+  ['Cách tự kiểm tra âm bật hơi?', ['Để tờ giấy trước miệng: âm bật hơi làm giấy rung mạnh', 'Bịt mũi khi đọc', 'Đặt tay lên cổ họng xem có rung không', 'Đọc thật to'], 'Đọc bā rồi pā trước tờ giấy: chỉ pā làm giấy rung.'],
+  ['k trong 可 kě đọc thế nào?', ['Như c tiếng Việt nhưng bật mạnh một luồng hơi', 'Như kh tiếng Việt', 'Như g tiếng Việt', 'Như h tiếng Việt'], 'kh tiếng Việt là âm xát (có tiếng khè). k pinyin là âm bật: tắc lại rồi bật hơi ra.'],
+  ['h trong 好 hǎo đọc gần âm nào của tiếng Việt?', ['kh, nhưng nhẹ hơn', 'h', 'g', 'k'], 'h pinyin xát ở cuống lưỡi, gần kh tiếng Việt. Đọc như h tiếng Việt sẽ bị “hụt hơi”.'],
+  ['z trong 早 zǎo đọc thế nào?', ['ts: đầu lưỡi chạm sau răng trên rồi bật ra, không bật hơi', 'Như d tiếng Việt', 'Như gi tiếng Việt', 'Như z tiếng Anh'], 'Tiếng Việt không có âm này. Đọc t và x thật liền: ts.'],
+  ['c trong 菜 cài đọc thế nào?', ['ts bật hơi mạnh', 'Như c tiếng Việt', 'Như x tiếng Việt', 'Như ch tiếng Việt'], 'c là cặp bật hơi của z. Đừng đọc theo mặt chữ “c”.'],
+  ['zh, ch, sh khác z, c, s ở đâu?', ['zh ch sh cong đầu lưỡi lên vòm; z c s để lưỡi phẳng sau răng trên', 'zh ch sh bật hơi, z c s không', 'Không khác, chỉ khác cách viết', 'zh ch sh đọc qua mũi'], 'Người miền Bắc quen không phân biệt tr/ch, s/x nên cần cố ý cong lưỡi.'],
+  ['r trong 人 rén đọc thế nào?', ['Cong lưỡi như sh rồi cho dây thanh rung, lưỡi không rung', 'Như r rung lưỡi', 'Như d hoặc gi tiếng Việt', 'Như l'], 'r gần “sh có tiếng kêu”. Đọc thành “dân” hay “rần” rung lưỡi đều chưa đúng.'],
+  ['x trong 小 xiǎo đọc thế nào?', ['Mặt lưỡi áp vòm cứng, đầu lưỡi tì răng dưới, mép miệng kéo ngang', 'Như s uốn lưỡi', 'Như x tiếng Anh (ks)', 'Như kh'], 'x gần x tiếng Việt nhưng mềm hơn, đầu lưỡi để thấp.'],
+  ['j, q, x chỉ ghép với vần bắt đầu bằng chữ nào?', ['i hoặc ü', 'a hoặc o', 'e hoặc u', 'vần nào cũng được'], 'jiā 家, qù 去 (u ở đây là ü), xué 学.'],
+  ['n và l khác nhau thế nào?', ['n có hơi ra mũi; l hơi đi hai bên lưỡi', 'n bật hơi, l không', 'Hai âm như nhau', 'l có hơi ra mũi'], 'Bịt mũi đọc thử: l vẫn rõ, n bị nghẹt. 男 nán khác 蓝 lán.'],
+  ['Tiếng Trung có bao nhiêu thanh mẫu?', ['21', '18', '36', '26'], 'y và w chỉ là cách viết, không tính là thanh mẫu.'],
+  ['f trong 飞 fēi đọc gần âm nào?', ['ph tiếng Việt', 'p bật hơi', 'h', 'b'], 'Răng trên chạm nhẹ môi dưới, như ph.'],
+  ['t trong 他 tā đọc gần âm nào?', ['th tiếng Việt', 't tiếng Việt', 'đ tiếng Việt', 'd tiếng Việt'], 't pinyin bật hơi, giống th tiếng Việt. Còn d pinyin mới gần t tiếng Việt.'],
 ];
 const VM_MC = [
-  ['Vần -ng khác -n thế nào?', ['-ng đọc như “ng”, -n đọc như “n” tiếng Việt', 'Hai vần đọc như nhau', '-n dài hơn -ng', '-ng không phát âm'], 'fān 帆 / fāng 方.'],
-  ['ü đọc thế nào?', ['Tròn môi như u, lưỡi để như i', 'Như u tiếng Việt', 'Như i tiếng Việt', 'Như ư tiếng Việt'], '女 nǚ, 绿 lǜ.'],
-  ['e trong 河 hé đọc gần âm nào?', ['ưa', 'e', 'ê', 'a'], 'e đứng một mình đọc gần “ưa”.'],
-  ['ou trong 走 zǒu đọc gần âm nào?', ['âu', 'ao', 'u', 'ô'], '走 zǒu đọc gần “chẩu”.'],
-  ['ei trong 累 lèi đọc gần âm nào?', ['ây', 'ai', 'ê', 'ơi'], '妹 mèi, 累 lèi.'],
-  ['ian trong 天 tiān đọc gần âm nào?', ['iên', 'ian', 'in', 'ăn'], 'ian đọc như “iên”: 天 tiān, 先 xiān.'],
-  ['Tiếng Trung có bao nhiêu vận mẫu?', ['36', '21', '24', '40'], 'Gồm 6 vần đơn, vần đôi, vần mũi, vần có âm đệm i, u, ü và er.'],
-  ['uo trong 说 shuō đọc gần âm nào?', ['ua (u + ô)', 'u', 'ô', 'ao'], '说 shuō, 多 duō.'],
-  ['er (儿) đọc thế nào?', ['Đọc ơ rồi cong lưỡi lên', 'Như e', 'Như ơ, không cong lưỡi', 'Như ai'], '儿 ér, 二 èr.'],
-  ['ie trong 姐 jiě đọc gần âm nào?', ['iê', 'i', 'e', 'ia'], '姐 jiě, 谢 xiè.'],
+  ['e trong 喝 hē, 饿 è đọc thế nào?', ['Lưỡi lùi về sau, môi không tròn: gần “ơ”, đọc chậm nghe như “ưa”', 'Như e tiếng Việt', 'Như ê tiếng Việt', 'Như a'], 'Không đọc như e tiếng Việt. Thử đọc “ơ” rồi kéo lưỡi lùi về sau.'],
+  ['e trong 谢 xiè, 学 xué đọc gần âm nào?', ['ê', 'ơ', 'e', 'ưa'], 'Sau i và ü, chữ e đọc gần ê: xiè ≈ “xiê”.'],
+  ['ian trong 天 tiān đọc gần âm nào?', ['iên', 'ian', 'in', 'ăn'], 'Trong ian, chữ a đọc gần ê. 天 tiān ≈ “thiên”, không phải “thian”.'],
+  ['i trong 是 shì, 四 sì đọc thế nào?', ['Không đọc i: giữ nguyên lưỡi của phụ âm và kéo dài, nghe gần “ư”', 'Như i tiếng Việt', 'Như ê', 'Không phát ra tiếng gì'], 'Đây là “i đặc biệt” chỉ đi sau zh ch sh r z c s.'],
+  ['ü đọc thế nào?', ['Lưỡi để như i, môi chu tròn như u, giữ nguyên suốt âm', 'Như “uy” tiếng Việt', 'Như u', 'Như i'], 'Lỗi hay gặp: đọc 女 nǚ thành “nủy”. Môi phải tròn ngay từ đầu, không trượt.'],
+  ['u trong 去 qù, 学 xué thật ra là âm gì?', ['ü (hai chấm được bỏ khi viết)', 'u', 'i', 'o'], 'Sau j q x y, chữ u luôn là ü.'],
+  ['en trong 很 hěn, eng trong 冷 lěng đọc gần?', ['ân và âng', 'en và eng', 'an và ang', 'ơn và ơng'], 'Chữ e trước n, ng đọc ngắn gần â.'],
+  ['-n và -ng ở cuối khác nhau thế nào?', ['-n đầu lưỡi chạm lợi trên; -ng cuống lưỡi nâng lên, miệng mở', 'Giống nhau', '-n dài hơn', '-ng không phát âm'], 'Khi đọc -n xong, đầu lưỡi đang chạm sau răng trên; -ng thì lưỡi nằm dưới.'],
+  ['ing trong 星 xīng đọc gần âm nào?', ['inh', 'in', 'ing kiểu tiếng Anh', 'iêng'], '星 xīng ≈ “xinh”, 心 xīn ≈ “xin”.'],
+  ['ong trong 红 hóng đọc gần âm nào?', ['ung', 'ông', 'ong', 'ăng'], '红 hóng ≈ “húng”, môi tròn.'],
+  ['ou trong 走 zǒu đọc gần âm nào?', ['âu', 'ao', 'u', 'ô'], '口 kǒu, 狗 gǒu, 走 zǒu.'],
+  ['ei trong 累 lèi đọc gần âm nào?', ['ây', 'ai', 'ê', 'ơi'], '妹 mèi, 累 lèi, 飞 fēi.'],
+  ['uo trong 说 shuō đọc gần âm nào?', ['uô', 'ua', 'ô', 'ao'], '说 shuō, 多 duō, 我 wǒ.'],
+  ['üan trong 远 yuǎn đọc gần âm nào?', ['uyên', 'oan', 'uan', 'ăn'], 'yuǎn ≈ “uyển”, môi tròn ngay từ đầu.'],
+  ['er (儿 ér) đọc thế nào?', ['Đọc ơ và cuộn lưỡi lên cùng lúc, chỉ một âm tiết', 'Đọc ơ rồi thêm “rơ”', 'Như e', 'Như ai'], '儿 ér, 二 èr, 耳 ěr.'],
+  ['Tiếng Trung có bao nhiêu vận mẫu?', ['36', '21', '24', '40'], '6 vần đơn, 13 vần kép, 16 vần mũi và er.'],
 ];
 const TD_MC = [
-  ['Thanh 1 (ā) đọc thế nào?', ['Cao, ngang, kéo dài đều', 'Đi lên như đang hỏi lại', 'Hạ thấp rồi nhích lên', 'Đi xuống nhanh, dứt khoát'], '妈 mā.'],
-  ['Thanh 2 (á) đọc thế nào?', ['Đi lên như đang hỏi lại', 'Cao, ngang, kéo dài đều', 'Hạ thấp rồi nhích lên', 'Đi xuống nhanh, dứt khoát'], '麻 má.'],
-  ['Thanh 3 (ǎ) đọc thế nào?', ['Hạ thấp rồi nhích lên nhẹ', 'Đi lên như đang hỏi lại', 'Cao, ngang, kéo dài đều', 'Đi xuống nhanh, dứt khoát'], '马 mǎ.'],
-  ['Thanh 4 (à) đọc thế nào?', ['Đi xuống nhanh, dứt khoát', 'Hạ thấp rồi nhích lên', 'Đi lên như đang hỏi lại', 'Cao, ngang, kéo dài đều'], '骂 mà.'],
-  ['Thanh nhẹ là gì?', ['Đọc nhẹ, ngắn, không có dấu', 'Đọc to và dài', 'Đọc giống thanh 1', 'Đọc lên giọng'], '妈妈 māma: chữ ma sau đọc nhẹ.'],
+  ['Thanh 1 (ā) đọc thế nào?', ['Cao và ngang, giữ đều: 5 → 5', 'Từ giữa lên cao: 3 → 5', 'Thấp, xuống rồi lên: 2 → 1 → 4', 'Từ cao rơi xuống thấp: 5 → 1'], 'Cao hơn thanh ngang tiếng Việt. Người Việt hay đọc thấp quá.'],
+  ['Thanh 2 (á) đọc thế nào?', ['Từ giữa lên cao: 3 → 5', 'Cao và ngang: 5 → 5', 'Thấp, xuống rồi lên: 2 → 1 → 4', 'Từ cao rơi xuống thấp: 5 → 1'], 'Như khi ngạc nhiên hỏi lại “Hả?”.'],
+  ['Thanh 3 (ǎ) đọc đầy đủ thế nào?', ['Thấp, xuống rồi lên: 2 → 1 → 4', 'Từ giữa lên cao: 3 → 5', 'Cao và ngang: 5 → 5', 'Từ cao rơi xuống thấp: 5 → 1'], 'Đọc đủ khi đứng một mình hoặc cuối câu.'],
+  ['Thanh 4 (à) đọc thế nào?', ['Từ cao rơi thẳng xuống thấp: 5 → 1', 'Thấp, xuống rồi lên: 2 → 1 → 4', 'Từ giữa lên cao: 3 → 5', 'Cao và ngang: 5 → 5'], 'Dứt khoát như khi ra lệnh “Đi!”.'],
+  ['Thanh 3 trong 老师 lǎoshī, 很多 hěn duō thường đọc thế nào?', ['Chỉ đọc nửa đầu: thấp và trầm, không vòng lên', 'Đọc đủ xuống rồi lên', 'Đọc như thanh 1', 'Đọc như dấu hỏi tiếng Việt'], 'Gọi là “nửa thanh 3”. Trong câu, thanh 3 gần như luôn đọc kiểu này.'],
+  ['Dấu ǎ trông giống dấu nào của tiếng Việt, và có nên đọc như dấu đó không?', ['Giống dấu hỏi, nhưng không đọc như dấu hỏi', 'Giống dấu hỏi, đọc y như dấu hỏi', 'Giống dấu ngã, đọc như dấu ngã', 'Giống dấu nặng'], 'Thanh 3 thấp hơn và trầm hơn dấu hỏi. Đọc theo thói quen dấu hỏi là lỗi rất hay gặp.'],
+  ['Người Việt hay đọc thanh 4 sai thành gì?', ['Dấu nặng hoặc dấu huyền', 'Dấu sắc', 'Thanh ngang', 'Dấu ngã'], 'Thanh 4 bắt đầu rất cao rồi rơi xuống, không ngắn như dấu nặng, không thấp như dấu huyền.'],
+  ['Thanh nhẹ là gì?', ['Âm đọc ngắn, nhẹ, không có dấu; độ cao tuỳ chữ đứng trước', 'Đọc to và dài', 'Luôn đọc như thanh 1', 'Luôn đọc lên giọng'], '妈妈 māma, 谢谢 xièxie, 吗 ma.'],
   ['Viết dấu thanh 3 cho “hao”', ['hǎo', 'haǒ', 'hǎó'], 'Có a thì dấu đặt trên a.'],
   ['Viết dấu thanh 4 cho “xie”', ['xiè', 'xìe'], 'Không có a thì đặt trên e hoặc o.'],
-  ['Viết dấu thanh 4 cho “gui”', ['guì', 'gùi'], 'Với iu và ui, dấu đặt trên chữ thứ hai.'],
-  ['Viết dấu thanh 2 cho “liu”', ['liú', 'líu'], 'Với iu và ui, dấu đặt trên chữ thứ hai.'],
+  ['Viết dấu thanh 4 cho “gui”', ['guì', 'gùi'], 'iu và ui: dấu đặt trên chữ thứ hai.'],
+  ['Viết dấu thanh 2 cho “liu”', ['liú', 'líu'], 'iu và ui: dấu đặt trên chữ thứ hai.'],
   ['Viết dấu thanh 1 cho “duo”', ['duō', 'dūo'], 'Không có a thì đặt trên o.'],
-  ['Viết dấu thanh 3 cho “shui”', ['shuǐ', 'shǔi'], 'ui: dấu đặt trên i.'],
-  ['Viết dấu thanh 1 cho “jia”', ['jiā', 'jīa'], 'Có a thì dấu đặt trên a.'],
-  ['Viết dấu thanh 4 cho “mei”', ['mèi', 'meì'], 'Đặt trên e.'],
-  ['Thứ tự ưu tiên đặt dấu thanh là?', ['a → o, e → i, u, ü', 'i → u → a', 'Luôn đặt trên chữ cuối', 'Luôn đặt trên chữ đầu'], 'Gặp iu, ui thì đặt trên chữ thứ hai.'],
+  ['Dấu thanh đặt trên chữ i thì viết thế nào?', ['Bỏ dấu chấm của i, đặt dấu thanh vào chỗ đó: nǐ', 'Giữ cả dấu chấm và dấu thanh', 'Đặt dấu bên cạnh chữ i', 'Không bao giờ đặt dấu trên i'], '你 nǐ, 米 mǐ, 气 qì.'],
+  ['Thứ tự ưu tiên đặt dấu thanh là?', ['a → o, e → i, u, ü', 'i → u → a', 'Luôn đặt trên chữ cuối', 'Luôn đặt trên chữ đầu'], 'Riêng iu, ui đặt trên chữ thứ hai.'],
 ];
 const GV_MC = [
   ['j + ü viết thế nào?', ['ju', 'jü', 'ji'], 'Sau j, q, x, y thì ü bỏ hai chấm.'],
@@ -203,14 +214,15 @@ const GV_MC = [
   ['ruǎn và xuǎn: chữ u nào thật ra là ü?', ['u trong xuǎn', 'u trong ruǎn', 'Cả hai', 'Không chữ nào'], 'Sau j, q, x, y thì u viết ra là ü.'],
   ['i trong zhi, chi, shi, ri, zi, ci, si đọc thế nào?', ['Không đọc như i, chỉ kéo dài phụ âm', 'Đọc như i tiếng Việt', 'Đọc như ư rất rõ', 'Không đọc gì'], 'Gọi là “i đặc biệt”: 吃 chī, 四 sì.'],
 ];
+// [chữ, cách viết đúng, [sai], cấu tạo]
 const GV_PK = [
-  ['学', 'xué', ['xüé', 'xúe']], ['去', 'qù', ['qǜ', 'qiù']], ['雨', 'yǔ', ['yǚ', 'ǚ']], ['远', 'yuǎn', ['üǎn', 'yüǎn']],
-  ['月', 'yuè', ['üè', 'yüè']], ['绿', 'lǜ', ['lù', 'lǘ']], ['女', 'nǚ', ['nǔ', 'nü']], ['九', 'jiǔ', ['jǐu', 'jiǒu']],
-  ['牛', 'niú', ['níu', 'nióu']], ['贵', 'guì', ['gùi', 'guèi']], ['水', 'shuǐ', ['shǔi', 'shuěi']], ['对', 'duì', ['dùi', 'duèi']],
-  ['婚', 'hūn', ['huēn', 'hūen']], ['有', 'yǒu', ['iǒu', 'yǒ']], ['问', 'wèn', ['uèn', 'wùn']], ['胃', 'wèi', ['uèi', 'wì']],
-  ['五', 'wǔ', ['ǔ', 'wǚ']], ['鱼', 'yú', ['ǘ', 'yǘ']], ['居', 'jū', ['jǖ', 'jiū']], ['选', 'xuǎn', ['xüǎn', 'xǔan']],
+  ['学', 'xué', ['xüé', 'xúe'], 'x + üe, thanh 2'], ['去', 'qù', ['qǜ', 'qiù'], 'q + ü, thanh 4'], ['雨', 'yǔ', ['yǚ', 'ǚ'], 'ü đứng một mình, thanh 3'], ['远', 'yuǎn', ['üǎn', 'yüǎn'], 'üan đứng một mình, thanh 3'],
+  ['月', 'yuè', ['üè', 'yüè'], 'üe đứng một mình, thanh 4'], ['绿', 'lǜ', ['lù', 'lǘ'], 'l + ü, thanh 4'], ['女', 'nǚ', ['nǔ', 'nü'], 'n + ü, thanh 3'], ['九', 'jiǔ', ['jǐu', 'jiǒu'], 'j + iou, thanh 3'],
+  ['牛', 'niú', ['níu', 'nióu'], 'n + iou, thanh 2'], ['贵', 'guì', ['gùi', 'guèi'], 'g + uei, thanh 4'], ['水', 'shuǐ', ['shǔi', 'shuěi'], 'sh + uei, thanh 3'], ['对', 'duì', ['dùi', 'duèi'], 'd + uei, thanh 4'],
+  ['婚', 'hūn', ['huēn', 'hūen'], 'h + uen, thanh 1'], ['有', 'yǒu', ['iǒu', 'yǒ'], 'iou đứng một mình, thanh 3'], ['问', 'wèn', ['uèn', 'wùn'], 'uen đứng một mình, thanh 4'], ['胃', 'wèi', ['uèi', 'wì'], 'uei đứng một mình, thanh 4'],
+  ['五', 'wǔ', ['ǔ', 'wǚ'], 'u đứng một mình, thanh 3'], ['鱼', 'yú', ['ǘ', 'yǘ'], 'ü đứng một mình, thanh 2'], ['居', 'jū', ['jǖ', 'jiū'], 'j + ü, thanh 1'], ['选', 'xuǎn', ['xüǎn', 'xǔan'], 'x + üan, thanh 3'],
 ];
-const gvPick = () => { const r = one(GV_PK), opts = sh([r[1], ...r[2]]); return { k: 'pick', q: 'Nghe và chọn cách viết đúng', say: r[0], opts, a: opts.indexOf(r[1]), info: r[0] + ' · ' + r[1] }; };
+const gvPick = () => { const r = one(GV_PK), opts = sh([r[1], ...r[2]]); return { k: 'mc', q: 'Ghép âm này và chọn cách viết pinyin đúng', show: r[0], sub: r[3], opts, a: opts.indexOf(r[1]), info: r[0] + ' · ' + r[1] + ' (' + r[3] + ')' }; };
 const BA_MC = [
   ['你好 đọc thực tế là?', ['ní hǎo', 'nǐ hǎo', 'ní háo'], 'Hai thanh 3 đứng liền: chữ trước đọc thành thanh 2.', '你好', '你好'],
   ['可以 đọc thực tế là?', ['ké yǐ', 'kě yǐ', 'kě yí'], '3 + 3 → 2 + 3.', '可以', '可以'],
@@ -282,7 +294,7 @@ const TV_MC = [
   ['Chữ trái – phải như 好, phần trái thường thế nào?', ['Hẹp hơn phần phải', 'Rộng hơn phần phải', 'Bằng đúng phần phải'], 'Bộ bên trái viết hẹp, nhường chỗ cho phần phải.'],
   ['女 đứng bên trái (好) thì nét ngang cuối đổi thành?', ['Nét hất', 'Nét chấm', 'Nét mác', 'Giữ nguyên'], 'Bên trái: ngang đổi thành hất: 好, 她.'],
   ['木 đứng bên trái (校) thì nét mác đổi thành?', ['Nét chấm', 'Nét hất', 'Nét ngang', 'Giữ nguyên'], 'Bên trái: mác đổi thành chấm: 校, 树.'],
-  ['Học một chữ mới nên làm gì trước?', ['Nghe và đọc to, xem nghĩa', 'Chép 50 lần ngay', 'Viết từ nét cuối', 'Bỏ qua thứ tự nét'], '5 bước: nghe đọc, hiểu nghĩa, nhìn bộ, xem thứ tự nét, viết 3–5 lần.'],
+  ['Học một chữ mới nên làm gì trước?', ['Đọc to theo phiên âm, xem nghĩa', 'Chép 50 lần ngay', 'Viết từ nét cuối', 'Bỏ qua thứ tự nét'], '5 bước: đọc to, hiểu nghĩa, nhìn bộ, xem thứ tự nét, viết 3–5 lần.'],
   ...CT_MC.slice(0, 8),
 ];
 const DM_MC = [
@@ -382,66 +394,194 @@ const POEMS = [
 const POEM_LINES = POEMS.flatMap(p => p.l.map((x, i) => [x[0], x[1], p.vi[i]]));
 const EXTRA_S = [['我每天送孩子去学校。', 'wǒ měi tiān sòng hái zi qù xué xiào', 'Mỗi ngày tôi đưa con đến trường.'], ['明天你有时间吗？', 'míng tiān nǐ yǒu shí jiān ma', 'Ngày mai bạn có thời gian không?']];
 
+// ---------- bài tập không cần nghe (phần đọc - nghe đang tạm tắt) ----------
+const AUDIO = false;
+const INITS = ['zh', 'ch', 'sh', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's'];
+// tách âm tiết có dấu: {s, ini, fin, t (0 là thanh nhẹ)}
+function syl(s) {
+  let t = 0, base = '';
+  for (const c of s) { if (FL[c]) { base += FL[c][0]; t = FL[c][1] + 1; } else base += c; }
+  const ini = INITS.find(i => base.startsWith(i)) || '';
+  return { s, base, ini, fin: base.slice(ini.length), t };
+}
+const SYLS = (() => {
+  const m = new Map();
+  const add = p => String(p).split(/\s+/).forEach(x => { if (/^[a-zü]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zü]*$/.test(x) && !m.has(x)) m.set(x, syl(x)); });
+  [TM_G, VM_G, TD_G].forEach(gs => gs.forEach(g => g.forEach(x => add(x[0]))));
+  [SYL1, WORDS2, TD_W].forEach(ws => ws.forEach(w => add(w[1])));
+  return [...m.values()];
+})();
+const ASP = { b: 'p', d: 't', g: 'k', j: 'q', zh: 'ch', z: 'c' };
+const UNASP = Object.fromEntries(Object.entries(ASP).map(([a, b]) => [b, a]));
+const isUu = x => (['j', 'q', 'x'].includes(x.ini) || x.base.startsWith('yu')) && x.fin.replace(/^y/, '').startsWith('u');
+// chọn 1 âm tiết đúng điều kiện + 3 âm tiết không đúng
+function oddOne(q, good, bad, info) {
+  const g = SYLS.filter(good), b = SYLS.filter(bad);
+  const right = one(g), opts = sh([right.s, ...take(b, 3).map(x => x.s)]);
+  return { k: 'mc', q, opts, a: opts.indexOf(right.s), info: info(right) };
+}
+const pickAsp = () => oddOne('Âm tiết nào có thanh mẫu bật hơi?', x => UNASP[x.ini], x => ASP[x.ini],
+  x => `**${x.s}**: ${x.ini} là âm bật hơi, đi cặp với ${UNASP[x.ini]} (không bật hơi).`);
+const pickUnasp = () => oddOne('Âm tiết nào có thanh mẫu KHÔNG bật hơi?', x => ASP[x.ini], x => UNASP[x.ini],
+  x => `**${x.s}**: ${x.ini} không bật hơi, đọc nhẹ và gọn. Bản bật hơi của nó là ${ASP[x.ini]}.`);
+const pickRetro = () => oddOne('Âm tiết nào phải cong lưỡi (uốn lưỡi) khi đọc?', x => ['zh', 'ch', 'sh', 'r'].includes(x.ini), x => ['z', 'c', 's', 'j', 'q', 'x'].includes(x.ini),
+  x => `**${x.s}**: ${x.ini} thuộc nhóm uốn lưỡi zh ch sh r.`);
+const pickFlat = () => oddOne('Âm tiết nào đọc với đầu lưỡi phẳng, tì sau răng cửa trên?', x => ['z', 'c', 's'].includes(x.ini), x => ['zh', 'ch', 'sh', 'j', 'q', 'x'].includes(x.ini),
+  x => `**${x.s}**: ${x.ini} thuộc nhóm z c s, lưỡi phẳng, không cong.`);
+const pickU = () => oddOne('Âm tiết nào có chữ u thật ra là ü (phải chu môi, lưỡi như i)?', isUu, x => /u/.test(x.fin) && !isUu(x) && !/ü/.test(x.fin),
+  x => `**${x.s}**: sau ${x.ini || 'y'} thì ü được viết thành u.`);
+const pickI = () => oddOne('Âm tiết nào có chữ i KHÔNG đọc là “i”?', x => x.fin === 'i' && ['zh', 'ch', 'sh', 'r', 'z', 'c', 's'].includes(x.ini), x => /^i/.test(x.fin) && !['zh', 'ch', 'sh', 'r', 'z', 'c', 's'].includes(x.ini),
+  x => `**${x.s}**: sau ${x.ini} là “i đặc biệt”, giữ lưỡi và kéo dài, nghe gần “ư”.`);
+const pickIe = () => oddOne('Âm tiết nào có chữ e đọc gần “ê”?', x => x.fin.endsWith('ie') || (x.fin.endsWith('ue') && isUu(x)), x => /^(e|en|eng)$/.test(x.fin),
+  x => `**${x.s}**: sau i hoặc ü, chữ e đọc gần ê.`);
+const pickIan = () => oddOne('Âm tiết nào có chữ a đọc gần “ê” (vần ian, üan)?', x => /ian$/.test(x.fin) || (/uan$/.test(x.fin) && isUu(x)), x => /^(an|ang|iang|ao|a)$/.test(x.fin),
+  x => `**${x.s}**: ian đọc gần “iên”, üan đọc gần “uyên”.`);
+const aspPair = () => {
+  const [u, a] = one(Object.entries(ASP)), rev = Math.random() < .5;
+  const right = rev ? u : a, ask = rev ? a : u;
+  const pool = ['b', 'p', 'd', 't', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'z', 'c', 's', 'f'].filter(x => x !== right && x !== ask);
+  const opts = sh([right, ...take(pool, 3)]);
+  return { k: 'mc', q: rev ? `${ask} là âm bật hơi. Âm không bật hơi cùng cặp là?` : `${ask} không bật hơi. Âm bật hơi cùng cặp là?`, show: ask, opts, a: opts.indexOf(right), info: `Cặp **${u} – ${a}**: cùng chỗ đặt lưỡi, chỉ khác luồng hơi.` };
+};
+const PLACE = [
+  [['b', 'p', 'm'], 'Hai môi'], [['f'], 'Răng trên chạm môi dưới'], [['d', 't', 'n', 'l'], 'Đầu lưỡi chạm lợi trên'],
+  [['g', 'k', 'h'], 'Cuống lưỡi nâng lên'], [['j', 'q', 'x'], 'Mặt lưỡi áp vòm cứng, đầu lưỡi tì răng dưới'],
+  [['zh', 'ch', 'sh', 'r'], 'Đầu lưỡi cong lên phía vòm'], [['z', 'c', 's'], 'Đầu lưỡi phẳng, tì sau răng cửa trên'],
+];
+const placeItem = () => {
+  const [ins, right] = one(PLACE), i = one(ins), opts = sh([right, ...take(PLACE.filter(p => p[1] !== right).map(p => p[1]), 3)]);
+  return { k: 'mc', q: `Khi đọc ${i}, đặt lưỡi hoặc môi ở đâu?`, show: i, opts, a: opts.indexOf(right), info: `Nhóm **${ins.join(' ')}**: ${right.toLowerCase()}.` };
+};
+const TNAME = ['thanh nhẹ', 'thanh 1', 'thanh 2', 'thanh 3', 'thanh 4'];
+const twoSyl = () => [...TD_W, ...WORDS2].filter(w => w[1].split(' ').length === 2);
+const toneOf = () => {
+  const w = one(twoSyl()), ps = w[1].split(' '), i = Math.floor(Math.random() * 2), t = syl(ps[i]).t;
+  const opts = TNAME.slice(1).concat(t === 0 ? ['thanh nhẹ'] : []).map(x => x[0].toUpperCase() + x.slice(1));
+  const o = t === 0 ? sh(take(opts.slice(0, 4), 3).concat('Thanh nhẹ')) : opts.slice(0, 4);
+  const right = TNAME[t][0].toUpperCase() + TNAME[t].slice(1);
+  return { k: 'mc', q: `Trong ${w[0]} ${w[1]}, chữ ${[...w[0]][i]} mang thanh mấy?`, show: w[0], sub: w[1], opts: o, a: o.indexOf(right), info: `${[...w[0]][i]} ${ps[i]}: ${TNAME[t]}.` };
+};
+const comboStr = ts => ts.map(t => t ? String(t) : 'nhẹ').join(' + ');
+const comboItem = () => {
+  const w = one(twoSyl()), ts = w[1].split(' ').map(x => syl(x).t), right = comboStr(ts), out = new Set([right]);
+  for (let k = 0; k < 40 && out.size < 4; k++) { const a = ts.slice(), i = Math.floor(Math.random() * 2); a[i] = 1 + Math.floor(Math.random() * 4); out.add(comboStr(a)); }
+  const opts = sh([...out]);
+  return { k: 'mc', q: 'Từ này có tổ hợp thanh nào?', show: w[0], sub: w[1] + ' · ' + w[2], opts, a: opts.indexOf(right), info: `${w[0]} ${w[1]}: ${right}.` };
+};
+
+// ---------- Luyện đọc phiên âm: clip đọc theo kiểu duet ----------
+// mỗi dòng: [chữ Hán, phiên âm, nghĩa hoặc ghi chú, âm Hán Việt (thơ)]
+const CLIPS = [
+  { id: 'c1', name: 'Vần đơn và bốn thanh', zh: '单韵母', sum: 'a o e i u ü với 4 thanh', tip: 'Mỗi dòng là một vần đọc đủ 4 thanh. Vẽ đường thanh bằng tay khi đọc.',
+    lines: [['', 'ā á ǎ à', 'a: mở miệng to'], ['', 'ō ó ǒ ò', 'o: tròn môi'], ['', 'ē é ě è', 'e: lưỡi lùi sau, môi không tròn'], ['', 'ī í ǐ ì', 'i: môi dẹt như cười'], ['', 'ū ú ǔ ù', 'u: chu môi tròn'], ['', 'ǖ ǘ ǚ ǜ', 'ü: lưỡi như i, môi như u']],
+    ex: () => [pickU(), pickIe(), ...mcFrom(VM_MC.slice(0, 6), 3), ...mcFrom(TD_MC.slice(0, 4), 3)] },
+  { id: 'c2', name: 'Thanh mẫu theo nhóm', zh: '声母', sum: '21 thanh mẫu, đọc theo hàng', tip: 'Đọc theo hàng như trẻ em Trung Quốc học. Chú ý cặp bật hơi và nhóm uốn lưỡi.',
+    lines: [['', 'bō pō mō fō', 'Hai môi, môi răng'], ['', 'dē tē nē lē', 'Đầu lưỡi giữa'], ['', 'gē kē hē', 'Cuống lưỡi'], ['', 'jī qī xī', 'Mặt lưỡi, đầu lưỡi tì răng dưới'], ['', 'zhī chī shī rī', 'Uốn lưỡi'], ['', 'zī cī sī', 'Đầu lưỡi phẳng sau răng trên']],
+    ex: () => [pickAsp(), pickUnasp(), aspPair(), pickRetro(), pickFlat(), placeItem(), placeItem(), ...mcFrom(TM_MC, 3)] },
+  { id: 'c3', name: 'Bật hơi hay không', zh: '送气不送气', sum: '6 cặp b-p, d-t, g-k, j-q, zh-ch, z-c', tip: 'Cầm tờ giấy trước miệng. Chữ thứ hai mỗi dòng phải làm giấy rung.',
+    lines: [['爸 · 怕', 'bà · pà', 'bố · sợ'], ['肚 · 兔', 'dù · tù', 'bụng · thỏ'], ['哥 · 科', 'gē · kē', 'anh trai · khoa'], ['鸡 · 七', 'jī · qī', 'con gà · số 7'], ['知 · 吃', 'zhī · chī', 'biết · ăn'], ['字 · 次', 'zì · cì', 'chữ · lần']] },
+  { id: 'c4', name: 'Lưỡi phẳng, lưỡi cong', zh: '平舌翘舌', sum: 'z c s và zh ch sh r', tip: 'Chữ đầu mỗi dòng để lưỡi phẳng, chữ sau cong lưỡi lên.',
+    lines: [['三 · 山', 'sān · shān', 'số 3 · núi'], ['早 · 找', 'zǎo · zhǎo', 'sớm · tìm'], ['擦 · 插', 'cā · chā', 'lau · cắm'], ['四 · 是', 'sì · shì', 'số 4 · là'], ['草 · 吵', 'cǎo · chǎo', 'cỏ · ồn'], ['日 · 热 · 人', 'rì · rè · rén', 'mặt trời · nóng · người']] },
+  { id: 'c5', name: 'Vần -n hay -ng', zh: '前鼻音后鼻音', sum: 'an ang, en eng, in ing, ian iang', tip: 'Chữ đầu kết thúc bằng đầu lưỡi chạm lợi trên, chữ sau bằng cuống lưỡi.',
+    lines: [['帆 · 方', 'fān · fāng', 'buồm · vuông'], ['分 · 风', 'fēn · fēng', 'phút · gió'], ['心 · 星', 'xīn · xīng', 'tim · sao'], ['先 · 香', 'xiān · xiāng', 'trước · thơm'], ['船 · 床', 'chuán · chuáng', 'thuyền · giường'], ['金 · 京', 'jīn · jīng', 'vàng · kinh đô']] },
+  { id: 'c6', name: 'Bốn thanh', zh: '四声', sum: 'Một âm đọc đủ 4 thanh', tip: 'Thanh 1 giữ cao, thanh 2 đi lên, thanh 3 xuống thấp, thanh 4 rơi mạnh.',
+    lines: [['妈 麻 马 骂', 'mā má mǎ mà', 'mẹ · tê · ngựa · mắng'], ['八 拔 把 爸', 'bā bá bǎ bà', 'số 8 · nhổ · cầm · bố'], ['汤 糖 躺 烫', 'tāng táng tǎng tàng', 'canh · đường · nằm · bỏng'], ['诗 十 史 是', 'shī shí shǐ shì', 'thơ · số 10 · sử · là'], ['衣 姨 椅 亿', 'yī yí yǐ yì', 'áo · dì · ghế · trăm triệu'], ['妈妈骑马，马慢，妈妈骂马。', 'māma qí mǎ, mǎ màn, māma mà mǎ', 'Mẹ cưỡi ngựa, ngựa chậm, mẹ mắng ngựa.']] },
+  { id: 'c7', name: 'Từ hai âm tiết', zh: '双音节词', sum: 'Các cặp thanh hay gặp', tip: 'Đọc liền hai chữ như một từ. Dòng cuối có thanh nhẹ ở chữ sau.',
+    lines: [['飞机 · 中国 · 喝水 · 天气', 'fēijī · zhōngguó · hē shuǐ · tiānqì', 'máy bay · Trung Quốc · uống nước · thời tiết'], ['明天 · 银行 · 苹果 · 学校', 'míngtiān · yínháng · píngguǒ · xuéxiào', 'ngày mai · ngân hàng · quả táo · trường học'], ['老师 · 女儿 · 米饭', 'lǎoshī · nǚ’ér · mǐfàn', 'thầy cô · con gái · cơm'], ['汽车 · 大学 · 电脑 · 睡觉', 'qìchē · dàxué · diànnǎo · shuìjiào', 'ô tô · đại học · máy tính · ngủ'], ['妈妈 · 朋友 · 喜欢 · 谢谢', 'māma · péngyou · xǐhuan · xièxie', 'mẹ · bạn bè · thích · cảm ơn']] },
+  { id: 'c8', name: 'Biến âm', zh: '变调', sum: 'Phiên âm ghi theo cách đọc thực tế', tip: 'Phiên âm trong clip này ghi đúng như khi đọc, đã đổi thanh.',
+    lines: [['你好 · 可以 · 很好', 'ní hǎo · ké yǐ · hén hǎo', '3 + 3: chữ trước đọc thanh 2'], ['我很好', 'wó hén hǎo', 'Tôi rất khoẻ.'], ['不是 · 不去 · 不对', 'bú shì · bú qù · bú duì', '不 trước thanh 4 đọc bú'], ['不吃 · 不来 · 不好', 'bù chī · bù lái · bù hǎo', '不 trước thanh 1, 2, 3 đọc bù'], ['一个 · 一样', 'yí gè · yí yàng', '一 trước thanh 4 đọc yí'], ['一天 · 一年 · 一起', 'yì tiān · yì nián · yì qǐ', '一 trước thanh 1, 2, 3 đọc yì'], ['一点儿 · 哪儿 · 这儿', 'yì diǎnr · nǎr · zhèr', 'Âm cuốn lưỡi']],
+    ex: () => mcFrom(BA_MC, 10) },
+  { id: 'c9', name: 'Câu chào hỏi', zh: '日常用语', sum: 'Những câu dùng hằng ngày', tip: 'Đọc cả câu liền mạch, nhớ biến âm ở 你好 và 不客气.',
+    lines: [['你好！', 'nǐ hǎo', 'Xin chào!'], ['你叫什么名字？', 'nǐ jiào shénme míngzi', 'Bạn tên là gì?'], ['我是越南人。', 'wǒ shì Yuènán rén', 'Tôi là người Việt Nam.'], ['谢谢你！', 'xièxie nǐ', 'Cảm ơn bạn!'], ['不客气。', 'bú kèqi', 'Không có gì.'], ['明天见！', 'míngtiān jiàn', 'Mai gặp lại!'], ['我每天送孩子去学校。', 'wǒ měi tiān sòng háizi qù xuéxiào', 'Mỗi ngày tôi đưa con đến trường.']] },
+  ...POEMS.map((p, i) => ({ id: 'c' + (10 + i), name: p.hv, zh: p.zh, sum: p.vt + ' · ' + p.au.split(' · ')[1], tip: p.note, poem: p,
+    lines: p.l.map((x, k) => [x[0], x[1], p.vi[k], p.hvl[k]]) })),
+];
+// bài kiểm tra mặc định: chọn phiên âm đúng của từng dòng
+function clipEx(c) {
+  if (c.ex) return c.ex();
+  const ls = c.lines.filter(l => l[0] && [...l[1]].some(ch => FL[ch]));
+  const items = sh(ls).slice(0, 8).map(l => {
+    const vars = toneVars(l[1], 3), opts = sh([l[1], ...vars]);
+    return { k: 'mc', q: 'Chọn phiên âm đúng', show: l[0], sub: l[2], opts, a: opts.indexOf(l[1]), info: l[0] + ' · ' + l[1] };
+  });
+  const tl = ls.map(lineTone).filter(Boolean);
+  while (items.length < 8 && tl.length) items.push(lineTone(one(ls)) || comboItem());
+  return items.length >= 6 ? items : items.concat(Array.from({ length: 8 - items.length }, comboItem));
+}
+// hỏi thanh điệu của một chữ trong dòng (khi số chữ khớp số âm tiết)
+function lineTone(l) {
+  const hz = [...l[0]].filter(c => /[㐀-鿿]/.test(c)), py = l[1].replace(/[,.!?，。]/g, ' ').split(/\s+/).filter(x => x && x !== '·');
+  if (!hz.length || hz.length !== py.length) return null;
+  const i = Math.floor(Math.random() * hz.length), t = syl(py[i]).t;
+  const names = ['Thanh nhẹ', 'Thanh 1', 'Thanh 2', 'Thanh 3', 'Thanh 4'], opts = t ? names.slice(1) : sh(take(names.slice(1), 3).concat(names[0]));
+  return { k: 'mc', q: `Trong dòng này, chữ ${hz[i]} mang thanh mấy?`, show: l[0], sub: l[1], opts, a: opts.indexOf(names[t]), info: `${hz[i]} ${py[i]}: ${names[t].toLowerCase()}.` };
+}
+
 // ---------- theory slides ----------
 // slide: {t: title, l: [lines, **bold**], g: [[pinyin, hanzi, note]] tap to hear}
 const UNITS = {
-  tm: { name: 'Thanh mẫu', zh: '声母', sum: '21 phụ âm đầu, 6 nhóm', speed: true,
+  tm: { name: 'Thanh mẫu', zh: '声母', sum: '21 phụ âm đầu, bật hơi và không bật hơi', speed: true,
     th: [
-      { t: 'Pinyin là gì?', l: ['Pinyin (phiên âm) là cách ghi cách đọc chữ Hán bằng chữ cái Latinh.', 'Một âm tiết gồm 3 phần: **thanh mẫu** (phụ âm đầu) + **vận mẫu** (vần) + **thanh điệu** (dấu).', 'Ví dụ: mā = m + a + thanh 1.', 'Tiếng Trung có 21 thanh mẫu, 36 vận mẫu, 4 thanh điệu và thanh nhẹ.'], g: [['mā', '妈', 'mẹ']] },
-      { t: 'Nhóm âm môi: b p m f', l: ['**b** gần “p” tiếng Việt, không bật hơi.', '**p** như b nhưng bật hơi mạnh.', '**m** như “m”. **f** như “ph”.'], g: [['bà', '爸', 'bố'], ['píng', '苹', 'táo'], ['mā', '妈', 'mẹ'], ['fēi', '飞', 'bay']] },
-      { t: 'Nhóm đầu lưỡi: d t n l', l: ['**d** gần “t” tiếng Việt, không bật hơi.', '**t** như “th”, bật hơi.', '**n**, **l** như tiếng Việt.'], g: [['dà', '大', 'to'], ['tā', '他', 'anh ấy'], ['nǐ', '你', 'bạn'], ['lái', '来', 'đến']] },
-      { t: 'Nhóm cuống lưỡi: g k h', l: ['**g** gần “c, k” tiếng Việt, không bật hơi.', '**k** như g nhưng bật hơi mạnh, nghe gần “kh”.', '**h** gần “h” nhưng xát mạnh ở cổ họng.'], g: [['gē', '哥', 'anh trai'], ['kě', '可', 'có thể'], ['hǎo', '好', 'tốt']] },
-      { t: 'Nhóm mặt lưỡi: j q x', l: ['**j** gần “ch” (như trong “chi”).', '**q** như j nhưng bật hơi mạnh.', '**x** gần “x” tiếng Việt, mặt lưỡi áp lên vòm.', 'j, q, x chỉ ghép với vần bắt đầu bằng **i** hoặc **ü**.'], g: [['jiā', '家', 'nhà'], ['qī', '七', 'số 7'], ['xiè', '谢', 'cảm ơn']] },
-      { t: 'Nhóm uốn lưỡi: zh ch sh r', l: ['Cong đầu lưỡi lên gần vòm miệng.', '**zh** gần “tr”, không bật hơi. **ch** như zh nhưng bật hơi.', '**sh** gần “s” uốn lưỡi. **r** gần “r” nhẹ, uốn lưỡi.'], g: [['zhōng', '中', 'giữa'], ['chī', '吃', 'ăn'], ['shì', '是', 'là'], ['rén', '人', 'người']] },
-      { t: 'Nhóm đầu lưỡi trước: z c s', l: ['Đầu lưỡi đặt phẳng sau răng cửa trên.', '**z** gần “ch” nhưng lưỡi phẳng, không bật hơi.', '**c** như z nhưng bật hơi mạnh. **s** gần “x” tiếng Việt.'], g: [['zài', '再', 'lại'], ['cóng', '从', 'từ'], ['sān', '三', 'số 3']] },
-      { t: 'Các cặp dễ nhầm', l: ['**n / l**: n có hơi ra mũi; l đầu lưỡi buông hai bên, không ra mũi.', '**z / zh**: z lưỡi phẳng chạm răng trên; zh cong lưỡi lên vòm.', '**c / ch**: c là z bật hơi; ch là zh bật hơi.', '**s / sh**: s lưỡi phẳng, xì qua răng; sh cong lưỡi, xì qua vòm.', 'Sáu âm bật hơi: **p t k q ch c**. Để tờ giấy trước miệng, đọc thấy giấy rung.'], g: [['nán', '男', 'nam'], ['lán', '蓝', 'xanh lam'], ['sān', '三', 'số 3'], ['shān', '山', 'núi']] },
-      { t: 'Mẹo nhỏ', l: ['**y** và **w** không phải thanh mẫu thật. Chúng dùng để viết khi i, u, ü đứng đầu âm tiết (học ở bài Quy tắc ghép vần).', 'Luyện mỗi ngày 5 phút: nghe mẫu, đọc to theo, rồi tự ghi âm nghe lại.'] },
+      { t: 'Một âm tiết có 3 phần', l: ['Âm tiết = **thanh mẫu** (phụ âm đầu) + **vận mẫu** (vần) + **thanh điệu**.', 'Ví dụ: 妈 mā = m + a + thanh 1.', 'Tiếng Trung có **21 thanh mẫu**. y và w chỉ là cách viết, không tính.', 'Pinyin dùng chữ cái Latinh nhưng **không đọc theo tiếng Việt**: b, d, g, z, c, x, q, r, h đều đọc khác. Học lại từng chữ như học một bảng ký hiệu mới.'], g: [['mā', '妈', 'm + a'], ['hǎo', '好', 'h + ao'], ['zhōng', '中', 'zh + ong']] },
+      { t: 'Chìa khoá: bật hơi hay không', l: ['Tiếng Việt phân biệt b/p, đ/t bằng **rung dây thanh**. Tiếng Trung phân biệt bằng **luồng hơi**.', '6 cặp: **b–p, d–t, g–k, j–q, zh–ch, z–c**. Âm đứng trước không bật hơi, âm sau bật hơi mạnh.', 'Cả 12 âm này đều **không rung dây thanh**. Vì vậy b, d, g không đọc nặng như b, đ, g tiếng Việt.', 'Tự kiểm tra: để tờ giấy cách miệng 3 cm. Đọc pā thì giấy rung mạnh, bā thì gần như không rung.'], g: [['bā', '八', 'không bật'], ['pā', '趴', 'bật hơi'], ['dà', '大', 'không bật'], ['tā', '他', 'bật hơi']] },
+      { t: 'Âm môi: b p m f', l: ['**b**: hai môi khép rồi mở nhẹ, gần **p** trong “pin” tiếng Việt. Không đọc thành “b” nặng.', '**p**: như b nhưng bật một luồng hơi mạnh. Tiếng Việt không có âm này.', '**m**: như m tiếng Việt.', '**f**: răng trên chạm nhẹ môi dưới, như **ph** tiếng Việt.'], g: [['bà', '爸', 'bố'], ['pǎo', '跑', 'chạy'], ['mā', '妈', 'mẹ'], ['fēi', '飞', 'bay']] },
+      { t: 'Đầu lưỡi giữa: d t n l', l: ['**d**: đầu lưỡi chạm lợi trên, không bật hơi, gần **t** tiếng Việt (“tôi”).', '**t**: bật hơi, giống **th** tiếng Việt (“thơ”).', '**n**, **l**: như tiếng Việt. n có hơi ra mũi; l hơi đi hai bên lưỡi.', 'Ai quen lẫn n/l khi nói tiếng Việt thì luyện kỹ cặp 男 nán – 蓝 lán.'], g: [['dà', '大', 'to'], ['tā', '他', 'anh ấy'], ['nǐ', '你', 'bạn'], ['lái', '来', 'đến']] },
+      { t: 'Cuống lưỡi: g k h', l: ['**g**: cuống lưỡi chạm vòm mềm, không bật hơi, gần **c** trong “cá”.', '**k**: như g nhưng bật hơi mạnh. **Không phải kh** tiếng Việt: kh là âm xát, k là âm bật.', '**h**: hơi xát ở cuống lưỡi, gần **kh** tiếng Việt nhưng nhẹ hơn. Đọc như h tiếng Việt sẽ bị yếu.'], g: [['gē', '哥', 'anh trai'], ['kě', '可', 'có thể'], ['hǎo', '好', 'tốt'], ['hē', '喝', 'uống']] },
+      { t: 'Mặt lưỡi: j q x', l: ['Đầu lưỡi tì **răng cửa dưới**, mặt lưỡi áp lên vòm cứng, mép miệng kéo ngang như đang cười.', '**j**: gần **ch** trong “chi”, không bật hơi.', '**q**: như j nhưng bật hơi mạnh.', '**x**: gần x tiếng Việt nhưng mềm hơn, đầu lưỡi để thấp.', 'j q x chỉ đi với vần bắt đầu bằng **i** hoặc **ü**.'], g: [['jiā', '家', 'nhà'], ['qī', '七', 'số 7'], ['xiè', '谢', 'cảm ơn'], ['qù', '去', 'đi']] },
+      { t: 'Đầu lưỡi trước: z c s', l: ['Đầu lưỡi **phẳng**, tì sau răng cửa trên.', '**z**: đọc **t và x thật liền** (ts). Tiếng Việt không có. Không đọc thành d hay gi.', '**c**: như z nhưng bật hơi mạnh (ts + hơi). Không đọc thành “c” hay “x”.', '**s**: như x tiếng Việt.'], g: [['zǎo', '早', 'sớm'], ['cài', '菜', 'rau'], ['sān', '三', 'số 3'], ['zì', '字', 'chữ']] },
+      { t: 'Uốn lưỡi: zh ch sh r', l: ['Đầu lưỡi **cong lên**, hướng về phần vòm phía sau lợi trên.', '**zh**: gần **tr** có cong lưỡi, không bật hơi. **ch**: như zh, bật hơi mạnh.', '**sh**: gần **s** của người miền Trung, miền Nam (s cong lưỡi).', '**r**: giữ lưỡi như sh rồi cho **dây thanh rung**. Lưỡi không rung, không đọc thành d hay gi.'], g: [['zhōng', '中', 'giữa'], ['chī', '吃', 'ăn'], ['shū', '书', 'sách'], ['rén', '人', 'người']] },
+      { t: 'Lỗi người Việt hay mắc', l: ['Đọc **b, d, g** nặng như tiếng Việt. Sửa: đọc nhẹ, gần p, t, c.', 'Đọc **k** thành kh, **h** thành h nhẹ. Sửa: k bật hơi, h xát gần kh.', 'Đọc **z** thành d, **c** thành c hay x. Sửa: z = ts, c = ts bật hơi.', '**zh ch sh** không cong lưỡi, **r** đọc thành d hoặc r rung.', '**x** đọc thành s cong lưỡi. Sửa: đầu lưỡi tì răng dưới.'] },
+      { t: 'Tự luyện mỗi ngày 5 phút', l: ['1. Đứng trước gương, nhìn môi và lưỡi.', '2. Cầm tờ giấy trước miệng, đọc từng cặp: bā – pā, dà – tà, gē – kē, jī – qī, zhī – chī, zì – cì.', '3. Đọc theo hàng: bo po mo fo, de te ne le, ge ke he, ji qi xi, zhi chi shi ri, zi ci si.', '4. Mở clip **Thanh mẫu** ở phần Luyện đọc phiên âm và đọc to theo.'] },
     ],
-    ex: () => [...Array.from({ length: 7 }, () => groupPick(TM_G, 'Nghe và chọn thanh mẫu đúng')), ...mcFrom(TM_MC, 3), ...take(WORDS2.slice(0, 16), 2).map(readItem)],
-    quick: () => groupPick(TM_G, 'Nghe và chọn') },
-  vm: { name: 'Vận mẫu', zh: '韵母', sum: '36 vần, cặp vần dễ nhầm', speed: true,
+    ex: () => [pickAsp(), pickUnasp(), aspPair(), aspPair(), pickRetro(), pickFlat(), placeItem(), placeItem(), ...mcFrom(TM_MC, 4)],
+    quick: () => one([pickAsp, pickUnasp, aspPair, pickRetro, pickFlat, placeItem])() },
+  vm: { name: 'Vận mẫu', zh: '韵母', sum: '36 vần, chữ e, i, ü và -n / -ng', speed: true,
     th: [
-      { t: 'Vận mẫu là gì?', l: ['Vận mẫu là phần vần đứng sau thanh mẫu.', 'Tiếng Trung có 36 vận mẫu, chia thành 6 nhóm.', 'Một số vần đứng một mình được, ví dụ 爱 ài, 饿 è.'] },
-      { t: 'Vần đơn: a o e i u ü', l: ['**a** như “a”. **o** gần “ua” (môi tròn). **e** gần “ưa”.', '**i** như “i”. **u** như “u”. **ü**: tròn môi như u, lưỡi để như i.'], g: [['mā', '妈', 'mẹ'], ['bō', '波', 'sóng'], ['hé', '河', 'sông'], ['mǐ', '米', 'gạo'], ['shū', '书', 'sách'], ['nǚ', '女', 'nữ']] },
-      { t: 'Vần đôi: ai ei ao ou', l: ['**ai** như “ai”. **ei** gần “ây”.', '**ao** như “ao”. **ou** gần “âu”.'], g: [['ài', '爱', 'yêu'], ['lèi', '累', 'mệt'], ['māo', '猫', 'mèo'], ['zǒu', '走', 'đi']] },
-      { t: 'Vần mũi: an en ang eng ong', l: ['**-n** đọc như “n” cuối tiếng Việt, **-ng** như “ng”.', '**en** gần “ân”, **eng** gần “âng”, **ong** gần “ung”.'], g: [['kàn', '看', 'nhìn'], ['hěn', '很', 'rất'], ['máng', '忙', 'bận'], ['lěng', '冷', 'lạnh'], ['hóng', '红', 'đỏ']] },
-      { t: 'Vần có âm đệm i', l: ['ia ie iao iu ian in iang ing iong', '**ie** gần “iê”, **ian** gần “iên”, **iu** gần “iêu”.'], g: [['jiā', '家', 'nhà'], ['jiě', '姐', 'chị'], ['xiǎo', '小', 'nhỏ'], ['liù', '六', 'số 6'], ['tiān', '天', 'trời'], ['xīn', '心', 'tim'], ['xiǎng', '想', 'nghĩ'], ['míng', '名', 'tên'], ['xióng', '熊', 'gấu']] },
-      { t: 'Vần có âm đệm u', l: ['ua uo uai ui uan un uang ueng', '**uo** gần “ua” (u + ô), **ui** gần “uây”, **un** gần “uân”.'], g: [['huā', '花', 'hoa'], ['shuō', '说', 'nói'], ['kuài', '快', 'nhanh'], ['shuǐ', '水', 'nước'], ['wán', '玩', 'chơi'], ['chūn', '春', 'xuân'], ['chuáng', '床', 'giường']] },
-      { t: 'Vần có âm đệm ü và er', l: ['üe üan ün: tròn môi khi bắt đầu.', '**er** đọc “ơ” rồi cong lưỡi lên.'], g: [['yuè', '月', 'trăng'], ['yuǎn', '远', 'xa'], ['yún', '云', 'mây'], ['ér', '儿', 'con']] },
-      { t: 'Các cặp vần dễ nhầm', l: ['**an / ang**, **en / eng**, **in / ing**, **ian / iang**, **uan / uang**: -n đóng ở đầu lưỡi, -ng đóng ở cuống lưỡi.', '**ie / üe**, **ui / iu**, **ai / ei**, **ao / ou**, **u / ü**.'], g: [['fān', '帆', 'buồm'], ['fāng', '方', 'vuông'], ['xīn', '心', 'tim'], ['xīng', '星', 'sao'], ['lù', '路', 'đường'], ['lǜ', '绿', 'xanh lá']] },
+      { t: 'Vận mẫu gồm những gì?', l: ['Vần có tối đa 3 phần: **âm đệm** (i, u, ü) + **nguyên âm chính** + **âm cuối** (i, u/o, n, ng).', 'Ví dụ: xiǎng = x + i + a + ng.', '36 vận mẫu: 6 vần đơn, 13 vần kép, 16 vần mũi và er.', 'Quan trọng nhất: một số chữ cái **đổi cách đọc theo vị trí**, nhất là e, i, a.'], g: [['ài', '爱', 'yêu'], ['xiǎng', '想', 'nhớ, nghĩ'], ['è', '饿', 'đói']] },
+      { t: '6 vần đơn: a o e i u ü', l: ['**a**: mở miệng to, như a. **o**: tròn môi, gần “ô”; bo po mo fo đọc gần “bua, pua, mua, phua”.', '**e**: môi dẹt, lưỡi lùi về sau, gần **ơ**; đọc chậm nghe như “ưa”. Không đọc như e tiếng Việt.', '**i**: môi dẹt như cười. **u**: chu môi tròn.', '**ü**: giữ lưỡi như i, chu môi như u, **giữ nguyên** suốt âm. Không đọc thành “uy”.'], g: [['mā', '妈', 'mẹ'], ['pō', '坡', 'dốc'], ['hē', '喝', 'uống'], ['mǐ', '米', 'gạo'], ['shū', '书', 'sách'], ['nǚ', '女', 'nữ']] },
+      { t: 'Chữ e có 4 cách đọc', l: ['**e đứng riêng** (喝 hē, 饿 è): gần ơ lùi sau.', '**ie, üe** (谢 xiè, 学 xué): gần **ê**.', '**ei** (累 lèi): gần **ây**.', '**en, eng** (很 hěn, 冷 lěng): gần **ân, âng**.'], g: [['hē', '喝', 'ơ'], ['xiè', '谢', 'ê'], ['lèi', '累', 'ây'], ['hěn', '很', 'ân'], ['lěng', '冷', 'âng']] },
+      { t: 'Chữ i có 3 cách đọc', l: ['**i thường**: 你 nǐ, 七 qī, 米 mǐ, như i tiếng Việt.', 'Sau **z c s**: 字 zì, 次 cì, 四 sì: không đọc i, giữ lưỡi phẳng và kéo dài, nghe gần “ư”.', 'Sau **zh ch sh r**: 知 zhī, 吃 chī, 是 shì, 日 rì: giữ lưỡi cong và kéo dài, nghe gần “ư” cong lưỡi.', 'Đọc 是 shì thành “si” là lỗi rất hay gặp.'], g: [['nǐ', '你', 'i thường'], ['sì', '四', 'lưỡi phẳng'], ['shì', '是', 'lưỡi cong'], ['chī', '吃', 'lưỡi cong']] },
+      { t: 'Vần kép', l: ['**ai** như ai · **ei** gần ây · **ao** như ao · **ou** gần âu.', '**ia** gần i-a · **ie** gần iê · **ua** gần oa · **uo** gần uô · **üe** gần uê, tròn môi.', '**iao** đọc liền i + ao · **iou** (iu) gần iêu · **uai** gần oai · **uei** (ui) gần uây.'], g: [['lèi', '累', 'ây'], ['zǒu', '走', 'âu'], ['jiě', '姐', 'iê'], ['huā', '花', 'oa'], ['shuō', '说', 'uô'], ['liù', '六', 'iêu'], ['kuài', '快', 'oai'], ['shuǐ', '水', 'uây']] },
+      { t: 'Vần mũi -n và -ng', l: ['**-n**: kết thúc bằng đầu lưỡi chạm lợi trên. **-ng**: cuống lưỡi nâng lên, miệng vẫn mở.', '**an** như an · **ang** như ang · **en** gần ân · **eng** gần âng.', '**in** như in · **ing** gần inh · **ong** gần ung, tròn môi.', '**ian** gần **iên** (天 tiān), **üan** gần **uyên** (远 yuǎn), **ün** gần uyn (云 yún), **uen** (un) gần uân.'], g: [['kàn', '看', 'nhìn'], ['máng', '忙', 'bận'], ['xīn', '心', 'tim'], ['xīng', '星', 'sao'], ['tiān', '天', 'trời'], ['yuǎn', '远', 'xa'], ['hóng', '红', 'đỏ'], ['chūn', '春', 'xuân']] },
+      { t: 'er và âm cuốn lưỡi', l: ['**er**: đọc ơ và cuộn đầu lưỡi lên **cùng lúc**, chỉ một âm tiết, không đọc “ơ-rơ”.', 'er luôn đứng một mình: 儿 ér, 二 èr, 耳 ěr.', 'Khi đứng sau vần khác, 儿 chỉ còn là động tác cuộn lưỡi ở cuối: 哪儿 nǎr (học ở bài Biến âm).'], g: [['ér', '儿', 'con'], ['èr', '二', 'số 2'], ['ěr', '耳', 'tai']] },
+      { t: 'Cặp vần dễ nhầm', l: ['**an / ang, en / eng, in / ing, ian / iang, uan / uang**: chú ý đầu lưỡi lúc kết thúc.', '**u / ü**: 路 lù (đường) khác 绿 lǜ (xanh lá).', '**ie / üe**: 谢 xiè khác 学 xué. **ui / iu**: 贵 guì khác 九 jiǔ.', 'Mẹo: viết pinyin ra giấy rồi tự đọc chậm từng phần trước khi đọc nhanh.'], g: [['fān', '帆', 'buồm'], ['fāng', '方', 'vuông'], ['xīn', '心', 'tim'], ['xīng', '星', 'sao'], ['lù', '路', 'đường'], ['lǜ', '绿', 'xanh lá']] },
     ],
-    ex: () => [...Array.from({ length: 7 }, () => groupPick(VM_G, 'Nghe và chọn vần đúng')), ...mcFrom(VM_MC, 3), ...take(WORDS2.slice(16, 32), 2).map(readItem)],
-    quick: () => groupPick(VM_G, 'Nghe và chọn') },
-  td: { name: 'Thanh điệu', zh: '声调', sum: '4 thanh, thanh nhẹ, cách đánh dấu', speed: true,
+    ex: () => [pickI(), pickU(), pickIe(), pickIan(), ...mcFrom(VM_MC, 8)],
+    quick: () => Math.random() < .5 ? one([pickI, pickU, pickIe, pickIan])() : mcRow(one(VM_MC)) },
+  td: { name: 'Thanh điệu', zh: '声调', sum: '4 thanh, nửa thanh 3, thanh nhẹ, đặt dấu', speed: true,
     th: [
-      { t: 'Bốn thanh điệu', l: ['Cùng một âm, đổi thanh là đổi nghĩa.', '**Thanh 1 (ā)**: cao, ngang, kéo dài đều.', '**Thanh 2 (á)**: đi lên, như đang hỏi lại “hả?”.', '**Thanh 3 (ǎ)**: hạ thấp rồi nhích lên nhẹ.', '**Thanh 4 (à)**: đi xuống nhanh, dứt khoát.'], g: [['mā', '妈', 'mẹ'], ['má', '麻', 'tê'], ['mǎ', '马', 'ngựa'], ['mà', '骂', 'mắng']] },
-      { t: 'Câu luyện: 妈妈骑马', l: ['妈妈骑马，马慢，妈妈骂马。', 'māma qí mǎ, mǎ màn, māma mà mǎ.', 'Mẹ cưỡi ngựa, ngựa chậm, mẹ mắng ngựa.'], g: [['māma qí mǎ, mǎ màn, māma mà mǎ', '妈妈骑马，马慢，妈妈骂马', 'nghe cả câu']] },
-      { t: 'Thanh nhẹ', l: ['Đọc nhẹ, ngắn, không có dấu.', 'Hay gặp ở chữ lặp lại và trợ từ: 妈妈 māma, 谢谢 xièxie, 吗 ma, 呢 ne.'], g: [['māma', '妈妈', 'mẹ'], ['xièxie', '谢谢', 'cảm ơn'], ['dìdi', '弟弟', 'em trai']] },
-      { t: 'Một âm, bốn thanh', l: ['Nghe và đọc theo từng hàng.'], g: [['bā', '八', 'số 8'], ['bá', '拔', 'nhổ'], ['bǎ', '把', 'cầm'], ['bà', '爸', 'bố'], ['fān', '帆', 'buồm'], ['fán', '烦', 'phiền'], ['fǎn', '反', 'ngược'], ['fàn', '饭', 'cơm'], ['wū', '屋', 'nhà'], ['wú', '无', 'không'], ['wǔ', '五', 'số 5'], ['wù', '雾', 'sương mù']] },
-      { t: 'Đánh dấu thanh ở đâu?', l: ['Có **a** thì đặt trên a: hǎo.', 'Không có a thì đặt trên **o** hoặc **e**: duō, xiè.', 'Gặp **iu**, **ui** thì đặt trên chữ thứ hai: liú, guì.', 'Dấu đặt trên i thì bỏ chấm của i: nǐ.'] },
+      { t: 'Thang 5 bậc', chart: 'tone', l: ['Chia giọng mình từ thấp nhất (1) đến cao nhất (5).', '**Thanh 1** ā: 5 → 5, cao và ngang.', '**Thanh 2** á: 3 → 5, từ giữa lên cao.', '**Thanh 3** ǎ: 2 → 1 → 4, xuống thấp rồi lên.', '**Thanh 4** à: 5 → 1, từ cao rơi xuống.'], g: [['mā', '妈', 'mẹ'], ['má', '麻', 'tê'], ['mǎ', '马', 'ngựa'], ['mà', '骂', 'mắng']] },
+      { t: 'So với thanh tiếng Việt', l: ['**Thanh 1** cao hơn thanh ngang tiếng Việt. Giữ giọng cao như đang hát một nốt dài.', '**Thanh 2** gần dấu sắc nhưng bắt đầu thấp hơn và lên từ từ, như hỏi lại “Hả?”.', '**Thanh 3** trông giống dấu hỏi nhưng **thấp và trầm hơn nhiều**. Đừng đọc theo thói quen dấu hỏi.', '**Thanh 4** bắt đầu rất cao rồi rơi xuống dứt khoát. Không ngắn như dấu nặng, không thấp như dấu huyền.'] },
+      { t: 'Nửa thanh 3', l: ['Thanh 3 đọc **đủ** (xuống rồi lên) chỉ khi đứng một mình hoặc ở cuối câu.', 'Đứng trước thanh 1, 2, 4 hoặc thanh nhẹ, thanh 3 chỉ đọc **nửa đầu**: thấp, trầm, không vòng lên.', '老师 lǎoshī, 很多 hěn duō, 好看 hǎokàn, 你们 nǐmen.', 'Trong câu nói, phần lớn thanh 3 là nửa thanh 3.'], g: [['lǎoshī', '老师', 'thầy cô'], ['hěn duō', '很多', 'rất nhiều'], ['hǎokàn', '好看', 'đẹp']] },
+      { t: 'Thanh nhẹ', l: ['Không có dấu, đọc **ngắn và nhẹ**, như lướt qua.', 'Độ cao tuỳ chữ đứng trước: sau thanh 1, 2, 4 thì thấp; sau thanh 3 thì hơi cao.', 'Hay gặp ở chữ lặp lại (妈妈 māma, 谢谢 xièxie), trợ từ (吗 ma, 呢 ne, 的 de) và hậu tố (桌子 zhuōzi).'], g: [['māma', '妈妈', 'mẹ'], ['xièxie', '谢谢', 'cảm ơn'], ['nǐ ne', '你呢', 'còn bạn?']] },
+      { t: 'Luyện theo cặp thanh', l: ['Người bản xứ nghe thanh theo **cả từ**, không theo từng chữ. Luyện theo cặp sẽ nhanh tự nhiên hơn.', '1 + 1 飞机 · 1 + 2 中国 · 1 + 3 喝水 · 1 + 4 天气', '2 + 1 明天 · 2 + 2 银行 · 2 + 3 苹果 · 2 + 4 学校', '3 + 1 老师 · 3 + 4 米饭 · 4 + 3 电脑 · 4 + 4 睡觉'], g: [['fēijī', '飞机', '1 + 1'], ['zhōngguó', '中国', '1 + 2'], ['píngguǒ', '苹果', '2 + 3'], ['shuìjiào', '睡觉', '4 + 4']] },
+      { t: 'Đánh dấu thanh ở đâu?', l: ['Có **a** thì đặt trên a: hǎo, xiǎo.', 'Không có a thì đặt trên **o** hoặc **e**: duō, xiè, lěng.', 'Gặp **iu**, **ui** thì đặt trên chữ thứ hai: liú, guì.', 'Dấu đặt trên i thì bỏ dấu chấm: nǐ, qì.'] },
+      { t: 'Câu luyện thanh', l: ['妈妈骑马，马慢，妈妈骂马。', 'māma qí mǎ, mǎ màn, māma mà mǎ.', 'Mẹ cưỡi ngựa, ngựa chậm, mẹ mắng ngựa.', 'Đọc thật chậm, vẽ đường thanh bằng tay trong không khí khi đọc. Sau đó đọc theo clip **Bốn thanh** ở phần Luyện đọc.'] },
     ],
-    ex: () => [...Array.from({ length: 4 }, () => groupPick(TD_G, 'Nghe và chọn thanh điệu đúng')), ...take(TD_W, 4).map(w => tonePick(w)), ...mcFrom(TD_MC, 3), ...take(TD_W, 1).map(readItem)],
-    quick: () => Math.random() < .5 ? groupPick(TD_G, 'Nghe và chọn') : tonePick(one(TD_W)) },
-  gv: { name: 'Quy tắc ghép vần', zh: '拼写规则', sum: 'ü, y, w, viết gọn iu ui un', speed: true,
+    ex: () => [toneOf(), toneOf(), comboItem(), comboItem(), comboItem(), ...mcFrom(TD_MC.slice(0, 8), 4), ...mcFrom(TD_MC.slice(8), 3)],
+    quick: () => one([toneOf, comboItem, comboItem, () => mcRow(one(TD_MC))])() },
+  gv: { name: 'Quy tắc ghép vần', zh: '拼写规则', sum: 'ü, y, w, viết gọn iu ui un, dấu cách âm', speed: true,
     th: [
-      { t: 'Bảng ghép: âm nào đi với vần nào', l: ['**j q x** chỉ đi với vần bắt đầu bằng i hoặc ü.', '**g k h** và **f** không đi với i.', '**f** không đi với e.', '**zh ch sh r z c s** không đi với ü; đi với “i đặc biệt” (zhi, chi, shi, ri, zi, ci, si).', '**n, l** đi được với cả u và ü: lù 路, lǜ 绿.', '**er** luôn đứng một mình.'] },
-      { t: 'ü bỏ hai chấm khi nào?', l: ['Sau **j q x y**, ü viết thành u: jū, qù, xué, yuè.', 'Sau **n, l** vẫn giữ hai chấm: nǚ, lǜ.', 'Vì vậy: ruǎn là u thật, còn xuǎn là ü.'], g: [['jū', '居', 'ở'], ['qù', '去', 'đi'], ['xué', '学', 'học'], ['yuè', '月', 'trăng'], ['nǚ', '女', 'nữ'], ['lǜ', '绿', 'xanh lá']] },
-      { t: 'y và w khi vần đứng đầu', l: ['**i** đứng một mình → yi; ia ie iao iou ian iang iong → ya ye yao you yan yang yong; in ing → yin ying.', '**u** đứng một mình → wu; ua uo uai uei uan uen uang ueng → wa wo wai wei wan wen wang weng.', '**ü** → yu; üe üan ün → yue yuan yun.'], g: [['yī', '衣', 'áo'], ['yǒu', '有', 'có'], ['wǔ', '五', 'số 5'], ['wǒ', '我', 'tôi'], ['yú', '鱼', 'cá'], ['yuǎn', '远', 'xa']] },
-      { t: 'Viết gọn iou, uei, uen', l: ['Có thanh mẫu phía trước thì viết gọn: **iou → iu**, **uei → ui**, **uen → un**.', 'liú 流, niú 牛, guì 贵, duì 对, lùn 论, hūn 婚.', 'Đứng một mình thì viết đủ: yǒu 有, wèi 胃, wèn 问.'], g: [['liú', '流', 'chảy'], ['jiǔ', '九', 'số 9'], ['guì', '贵', 'đắt'], ['shuǐ', '水', 'nước'], ['lùn', '论', 'luận'], ['hūn', '婚', 'hôn']] },
-      { t: 'Luyện đọc âm khó', l: ['Đọc to, chú ý ü và cách viết gọn.'], g: [['jū', '居', ''], ['qù', '去', ''], ['xū', '需', ''], ['yǔ', '雨', ''], ['juǎn', '卷', ''], ['quán', '全', ''], ['xuǎn', '选', ''], ['yuǎn', '远', ''], ['jué', '决', ''], ['quē', '缺', ''], ['xué', '学', ''], ['yuè', '月', ''], ['liú', '流', ''], ['jiǔ', '九', ''], ['niú', '牛', ''], ['guì', '贵', ''], ['huì', '会', ''], ['duì', '对', ''], ['shuǐ', '水', ''], ['zuì', '最', ''], ['tuǐ', '腿', ''], ['lùn', '论', ''], ['hūn', '婚', ''], ['zūn', '尊', '']] },
+      { t: 'Vì sao có quy tắc viết?', l: ['Pinyin được viết gọn để dễ đọc và để thấy rõ ranh giới giữa các âm tiết.', 'Vì vậy **cách viết** và **cách đọc** đôi khi không giống nhau: xué viết u nhưng đọc ü; guì viết ui nhưng đọc gần “uây”.', 'Bài này giúp nhìn pinyin là đọc đúng ngay.'] },
+      { t: 'Âm nào đi với vần nào', l: ['**j q x** chỉ đi với vần bắt đầu bằng i hoặc ü.', '**g k h** không đi với i và ü. **f** không đi với i, ü và e.', '**zh ch sh r z c s** không đi với ü; đi với “i đặc biệt” (zhi chi shi ri zi ci si).', '**n, l** đi được với cả u và ü: 路 lù, 绿 lǜ.'] },
+      { t: 'ü bỏ hai chấm khi nào?', l: ['Sau **j q x y**, ü viết thành u: jū, qù, xué, yuè. Đọc vẫn là ü, vẫn chu môi.', 'Sau **n, l** phải giữ hai chấm: nǚ, lǜ, vì nu, lu cũng có.', 'Trên bàn phím, ü gõ bằng **v**.'], g: [['jū', '居', 'ở'], ['qù', '去', 'đi'], ['xué', '学', 'học'], ['yuè', '月', 'trăng'], ['nǚ', '女', 'nữ'], ['lǜ', '绿', 'xanh lá']] },
+      { t: 'y và w khi không có thanh mẫu', l: ['**i** đứng một mình → yi; i đứng đầu vần → y: ya ye yao you yan yang yong; in ing → yin ying.', '**u** đứng một mình → wu; u đứng đầu vần → w: wa wo wai wei wan wen wang weng.', '**ü** → yu; üe üan ün → yue yuan yun.', 'y, w gần như không đọc thành tiếng riêng: yī đọc như ī, wǔ đọc như ǔ.'], g: [['yī', '衣', 'áo'], ['yǒu', '有', 'có'], ['wǔ', '五', 'số 5'], ['wǒ', '我', 'tôi'], ['yú', '鱼', 'cá'], ['yuǎn', '远', 'xa']] },
+      { t: 'Viết gọn iou, uei, uen', l: ['Có thanh mẫu đứng trước thì viết gọn: **iou → iu**, **uei → ui**, **uen → un**.', 'Khi đọc vẫn có âm bị ẩn: liú gần “liêu”, guì gần “quây”, lùn gần “luân”.', 'Đứng một mình thì viết đủ: 有 yǒu, 胃 wèi, 问 wèn.'], g: [['liú', '流', 'chảy'], ['jiǔ', '九', 'số 9'], ['guì', '贵', 'đắt'], ['shuǐ', '水', 'nước'], ['lùn', '论', 'bàn'], ['hūn', '婚', 'cưới']] },
+      { t: 'Dấu cách âm và viết hoa', l: ['Âm tiết bắt đầu bằng **a, o, e** đứng sau âm tiết khác thì thêm dấu nháy: 西安 Xī’ān (khác 先 xiān), 天安门 Tiān’ānmén.', 'Tên riêng viết hoa chữ đầu: Běijīng, Wáng Fāng.', 'Một từ viết liền: péngyou, xuéxiào.'] },
     ],
-    ex: () => [...Array.from({ length: 5 }, gvPick), ...mcFrom(GV_MC, 6), ...take(SYL1.slice(15, 22), 1).map(readItem)],
+    ex: () => [gvPick(), gvPick(), gvPick(), gvPick(), ...mcFrom(GV_MC, 8)],
     quick: () => Math.random() < .5 ? gvPick() : mcRow(one(GV_MC)) },
   ba: { name: 'Biến âm', zh: '变调', sum: 'Thanh 3, 不, 一, thanh nhẹ, âm cuốn lưỡi',
     th: [
-      { t: 'Hai thanh 3 đứng liền', l: ['Thanh 3 + thanh 3 → chữ trước đọc thành **thanh 2**.', 'Khi viết vẫn giữ dấu thanh 3, chỉ đổi lúc đọc.', '你好 nǐ hǎo đọc ní hǎo; 可以 ké yǐ; 很好 hén hǎo; 小雨 xiáo yǔ; 哪里 ná lǐ.'], g: [['ní hǎo', '你好', 'xin chào'], ['ké yǐ', '可以', 'có thể'], ['hén hǎo', '很好', 'rất tốt'], ['xiáo yǔ', '小雨', 'mưa nhỏ']] },
-      { t: 'Ba thanh 3 liền nhau', l: ['Thường đọc hai chữ đầu thành thanh 2: 我很好 wó hén hǎo.', 'Thanh 3 đứng trước thanh 1, 2, 4 hay thanh nhẹ: chỉ đọc nửa đầu (xuống thấp, không nhích lên): 很多, 老师, 好看.'], g: [['wǒ hěn hǎo', '我很好', 'tôi rất khoẻ'], ['lǎoshī', '老师', 'thầy cô'], ['hǎokàn', '好看', 'đẹp']] },
-      { t: 'Biến âm của 不 bù', l: ['不 đứng trước **thanh 4** đọc thành **bú**: 不是 bú shì, 不去 bú qù, 不对 bú duì.', 'Trước thanh 1, 2, 3 vẫn đọc **bù**: 不吃 bù chī, 不来 bù lái, 不好 bù hǎo.'], g: [['bú shì', '不是', 'không phải'], ['bú qù', '不去', 'không đi'], ['bù chī', '不吃', 'không ăn'], ['bù hǎo', '不好', 'không tốt']] },
-      { t: 'Biến âm của 一 yī', l: ['Đứng một mình, dùng để đếm, đứng cuối từ: đọc **yī** (一, 第一, 十一).', 'Trước **thanh 4** đọc **yí**: 一个 yí gè, 一样 yíyàng, 一定 yídìng.', 'Trước thanh 1, 2, 3 đọc **yì**: 一天 yì tiān, 一年 yì nián, 一起 yìqǐ.'], g: [['dì yī', '第一', 'thứ nhất'], ['yí gè', '一个', 'một cái'], ['yì tiān', '一天', 'một ngày'], ['yìqǐ', '一起', 'cùng nhau']] },
-      { t: 'Thanh nhẹ đổi nghĩa', l: ['Chữ sau đọc thanh nhẹ: 包子 bāozi, 谢谢 xièxie, 便宜 piányi, 弟弟 dìdi.', '东西 dōngxī là “đông và tây”, còn 东西 dōngxi là “đồ vật”.'], g: [['bāozi', '包子', 'bánh bao'], ['piányi', '便宜', 'rẻ'], ['dōngxi', '东西', 'đồ vật']] },
-      { t: 'Âm cuốn lưỡi 儿化', l: ['Thêm **r** vào cuối vần và cong lưỡi khi đọc, không đọc thành âm riêng.', '一点儿 yìdiǎnr, 哪儿 nǎr, 这儿 zhèr, 玩儿 wánr.', 'Người miền Bắc Trung Quốc dùng nhiều; miền Nam ít dùng hơn.'], g: [['yìdiǎnr', '一点儿', 'một chút'], ['nǎr', '哪儿', 'ở đâu'], ['zhèr', '这儿', 'ở đây']] },
+      { t: 'Biến âm là gì?', l: ['Khi đứng cạnh nhau, một số chữ **đổi thanh lúc đọc** để nói cho thuận miệng.', 'Phần lớn sách vẫn ghi dấu gốc, nên người học phải tự biết mà đọc đổi.', 'Có 5 điều cần nhớ: hai thanh 3, 不, 一, thanh nhẹ và âm cuốn lưỡi.'] },
+      { t: 'Hai thanh 3 đứng liền', l: ['Thanh 3 + thanh 3 → chữ trước đọc thành **thanh 2**.', 'Viết vẫn giữ dấu thanh 3, chỉ đổi khi đọc.', '你好 nǐ hǎo đọc **ní hǎo** · 可以 **ké yǐ** · 很好 **hén hǎo** · 小雨 **xiáo yǔ**.'], g: [['ní hǎo', '你好', 'xin chào'], ['ké yǐ', '可以', 'có thể'], ['hén hǎo', '很好', 'rất tốt'], ['xiáo yǔ', '小雨', 'mưa nhỏ']] },
+      { t: 'Ba thanh 3 trở lên', l: ['Chia câu theo nhóm nghĩa, mỗi nhóm áp dụng quy tắc 3 + 3.', '我很好 wǒ hěn hǎo thường đọc **wó hén hǎo**.', 'Chữ cuối cùng giữ thanh 3, các chữ trước nó trong cùng nhóm đọc thành thanh 2.'], g: [['wó hén hǎo', '我很好', 'tôi rất khoẻ'], ['zhǎnlǎnguǎn', '展览馆', 'nhà triển lãm']] },
+      { t: 'Biến âm của 不 bù', l: ['不 đứng trước **thanh 4** đọc thành **bú**: 不是 bú shì, 不去 bú qù, 不对 bú duì.', 'Trước thanh 1, 2, 3 vẫn đọc **bù**: 不吃 bù chī, 不来 bù lái, 不好 bù hǎo.', 'Đứng giữa câu hỏi dạng A不A thì đọc nhẹ: 是不是 shì bu shì.'], g: [['bú shì', '不是', 'không phải'], ['bú qù', '不去', 'không đi'], ['bù chī', '不吃', 'không ăn'], ['bù hǎo', '不好', 'không tốt']] },
+      { t: 'Biến âm của 一 yī', l: ['Đứng một mình, dùng để đếm, chỉ thứ tự hoặc đứng cuối: đọc **yī** (一, 第一, 十一).', 'Trước **thanh 4** (và thanh nhẹ gốc thanh 4) đọc **yí**: 一个 yí ge, 一样 yíyàng.', 'Trước thanh 1, 2, 3 đọc **yì**: 一天 yì tiān, 一年 yì nián, 一起 yìqǐ.'], g: [['dì yī', '第一', 'thứ nhất'], ['yí gè', '一个', 'một cái'], ['yì tiān', '一天', 'một ngày'], ['yìqǐ', '一起', 'cùng nhau']] },
+      { t: 'Thanh nhẹ đổi nghĩa', l: ['Chữ sau đọc thanh nhẹ: 包子 bāozi, 谢谢 xièxie, 便宜 piányi.', 'Có khi thanh nhẹ làm đổi nghĩa: 东西 dōngxī là “đông và tây”, 东西 dōngxi là “đồ vật”.', 'Gặp từ mới, xem kỹ chữ sau có dấu hay không.'], g: [['bāozi', '包子', 'bánh bao'], ['piányi', '便宜', 'rẻ'], ['dōngxi', '东西', 'đồ vật']] },
+      { t: 'Âm cuốn lưỡi 儿化', l: ['Thêm **r** vào cuối vần và cuộn lưỡi ngay khi kết thúc, không đọc thành âm tiết riêng.', 'Vần có -n thì n rụng: 玩儿 wánr đọc gần “wár”, 一点儿 yìdiǎnr gần “yì diǎr”.', '哪儿 nǎr, 这儿 zhèr, 那儿 nàr. Miền Bắc Trung Quốc dùng nhiều, miền Nam ít hơn.'], g: [['yìdiǎnr', '一点儿', 'một chút'], ['nǎr', '哪儿', 'ở đâu'], ['zhèr', '这儿', 'ở đây'], ['wánr', '玩儿', 'chơi']] },
     ],
-    ex: () => [...mcFrom(BA_MC, 9, { autoSay: true }), ...take(BA_R, 3).map(readItem)] },
+    ex: () => mcFrom(BA_MC, 12) },
   ct: { name: 'Cấu tạo chữ Hán', zh: '汉字结构', sum: 'Nét, thứ tự nét, bộ thủ, cấu trúc', speed: true, extras: true, wset: CT_CH,
     th: [
       { t: 'Chữ Hán có gì đặc biệt?', l: ['Mỗi chữ đọc thành **một âm tiết** và thường có nghĩa riêng.', 'Chữ được ghép từ nét và bộ phận, không ghép từ chữ cái.', 'Trung Quốc đại lục dùng **chữ giản thể**; Đài Loan, Hồng Kông dùng chữ phồn thể.', 'Biết khoảng 2500 chữ thường dùng là đọc được phần lớn sách báo.'] },
@@ -461,7 +601,7 @@ const UNITS = {
       { t: 'Chuẩn bị', l: ['Ngồi thẳng, mắt cách vở khoảng một gang tay.', 'Cầm bút cách đầu ngòi khoảng 2–3 cm.', 'Trên điện thoại: dùng ngón tay vẽ từng nét vào khung trong tab **Tập viết**.'] },
       { t: 'Ô 田字格 và 米字格', l: ['**田字格**: ô vuông có hai đường kẻ giữa ngang và dọc.', '**米字格**: thêm hai đường chéo, giúp viết nét phẩy, mác cho cân.', 'Đường kẻ giữa giúp canh tâm chữ và tỉ lệ các phần.'] },
       { t: 'Tỉ lệ các phần', l: ['Chữ trái – phải: phần trái thường hẹp hơn: 好 你 妈.', 'Chữ trên – dưới: phần trên thường thấp hơn: 字 男.', 'Bộ đứng bên trái đổi nét: 女 好, 土 地, 王 玩, 车 轮, 子 孩 (ngang → hất); 木 校, 火 灯, 米 粉 (mác → chấm).'], g: [['hǎo', '好', 'tốt'], ['xiào', '校', 'trường'], ['dì', '地', 'đất']] },
-      { t: '5 bước học một chữ', l: ['1. Nghe và đọc to chữ đó.', '2. Hiểu nghĩa, đặt vào một từ quen.', '3. Nhìn bộ thủ, đoán nghĩa và âm.', '4. Xem thứ tự nét (bấm **Xem cách viết**).', '5. Tự viết 3–5 lần (bấm **Tự viết**), máy sẽ báo nét sai.'] },
+      { t: '5 bước học một chữ', l: ['1. Nhìn phiên âm, đọc to chữ đó.', '2. Hiểu nghĩa, đặt vào một từ quen.', '3. Nhìn bộ thủ, đoán nghĩa và âm.', '4. Xem thứ tự nét (bấm **Xem cách viết**).', '5. Tự viết 3–5 lần (bấm **Tự viết**), máy sẽ báo nét sai.'] },
     ],
     ex: () => [...take(TV_CH, 5).map(writeItem), ...mcFrom(TV_MC, 5)] },
   dm: { name: 'Tập đánh máy chữ Hán', zh: '打字', sum: 'Cài bàn phím, gõ pinyin, chọn chữ', extras: true, wset: TV_CH,
@@ -472,33 +612,13 @@ const UNITS = {
     ],
     ex: () => [...take(TYPE_W, 6).map(typeItem), ...take(TYPE_S, 1).map(typeItem), ...mcFrom(DM_MC, 3)] },
 
-  ld1: { name: 'Nghe và chọn', zh: '听音选择', sum: '15 câu theo phiếu bài tập Buổi 1–3', speed: true,
-    th: [{ t: 'Cách luyện', l: ['Đeo tai nghe, nghe mỗi câu 2 lần rồi mới chọn.', 'Chú ý 3 điều: âm **bật hơi** hay không, vần **-n** hay **-ng**, và **thanh điệu**.', 'Sai câu nào thì bấm loa nghe lại và đọc theo 3 lần.'] }],
-    ex: () => sh(LD1).map(ld1Item), quick: () => ld1Item(one(LD1)) },
-  ld2: { name: 'Điền thanh mẫu', zh: '填声母', sum: 'Nhìn hình, nghe, điền phụ âm đầu',
-    th: [{ t: 'Cách luyện', l: ['Nhìn hình đoán từ, bấm loa nghe cô đọc.', 'Chọn **thanh mẫu** (phụ âm đầu) còn thiếu.', 'Ví dụ: ＿ā (mẹ) → mā.'] }],
-    ex: () => sh(LD2).map(r => fillItem(r, 'tm')) },
-  ld3: { name: 'Điền vận mẫu', zh: '填韵母', sum: 'Nhìn hình, nghe, điền vần có dấu',
-    th: [{ t: 'Cách luyện', l: ['Nghe cô đọc, chọn **vần kèm dấu thanh** đúng.', 'Nhớ: sau j, q, x thì ü viết thành u (橘 jú, 雪 xuě).', 'iou viết gọn thành iu (牛 niú), uei viết gọn thành ui (水 shuǐ).'] }],
-    ex: () => sh(LD3).map(r => fillItem(r, 'vm')) },
-  ld4: { name: 'Đọc âm tiết', zh: '读音节', sum: 'Đọc to từng âm, máy nghe và chấm',
-    th: [{ t: 'Đọc to cho máy nghe', l: ['Bấm **nút micro**, đọc to rõ chữ trên màn hình.', 'Máy sẽ nghe và báo đúng hay chưa. Lần đầu máy sẽ xin quyền dùng micro, chị/anh bấm **Cho phép**.', 'Nếu máy chưa nghe được (một số trình duyệt chưa hỗ trợ), bấm loa nghe mẫu, đọc theo rồi tự chấm.', 'Mẹo: đọc ở nơi yên tĩnh, đọc rõ thanh điệu.'] }],
-    ex: () => [...take(SYL1, 8).map(readItem), ...take(SYL1, 4).map(w => tonePick(w))] },
-  ld5: { name: 'Đọc từ', zh: '读词语', sum: 'Từ hai âm tiết hay dùng',
-    th: [{ t: 'Đọc từ hai âm tiết', l: ['Đọc liền hai chữ như một từ, đừng ngắt quãng.', 'Chú ý thanh nhẹ ở chữ sau: 妈妈, 朋友, 衣服.', 'Bấm micro đọc to, hoặc bấm loa nghe mẫu trước.'] }],
-    ex: () => [...take(WORDS2, 7).map(readItem), ...take(TD_W, 5).map(w => tonePick(w))] },
-  ld6: { name: 'Đọc câu', zh: '读句子', sum: 'Mẫu câu trong các bài khoá',
-    th: [{ t: 'Đọc câu', l: ['Nhìn phiên âm, đọc cả câu với tốc độ vừa phải.', 'Đọc xong bấm loa nghe mẫu và so sánh.', 'Câu lấy từ các bài khoá chị/anh đang học.'] }],
-    ex: ctx => { const S = [...(ctx && ctx.sents || []), ...EXTRA_S]; return [...take(S, 7).map(readItem), ...take(S.filter(s => s[1].split(' ').length <= 8), 4).map(s => tonePick(s, 'Nghe và chọn phiên âm đúng của câu'))]; } },
-  ld7: { name: 'Thơ Đường', zh: '唐诗', sum: '5 bài thơ: đọc theo, ngâm to', poems: true,
-    th: POEMS.map(p => ({ poem: p })),
-    ex: () => [...take(POEM_LINES, 6).map(readItem), ...take(POEM_LINES, 4).map(s => tonePick(s, 'Nghe và chọn phiên âm đúng của câu thơ'))] },
+  ...Object.fromEntries(CLIPS.map(c => [c.id, { name: c.name, zh: c.zh, sum: c.sum, clip: c, ex: () => clipEx(c) }])),
 };
 
 const COURSES = [
   { id: 'L1', name: 'Level 1', sub: 'Tương đương lớp 1.1 – 1.4', parts: [
     { id: 'nm', name: 'Nhập môn', desc: 'Pinyin và chữ Hán từ con số 0', units: ['tm', 'vm', 'td', 'gv', 'ba', 'ct', 'tv', 'dm'] },
-    { id: 'ld', name: 'Luyện đọc phiên âm', desc: 'Nghe, chọn, điền và đọc to', units: ['ld1', 'ld2', 'ld3', 'ld4', 'ld5', 'ld6', 'ld7'] },
+    { id: 'ld', name: 'Luyện đọc phiên âm', desc: 'Clip đọc theo cô, kiểu duet', units: CLIPS.map(c => c.id) },
     { id: 'bk', name: 'Bài khoá', desc: '10 bài khoá của lớp', lessons: [1, 2, 3, 4, 5, 6, 7, 8], soon: [9, 10] },
   ] },
   { id: 'L2', name: 'Level 2', sub: 'Đang soạn, mở cùng lớp 2.1', soon: true },
@@ -512,6 +632,6 @@ const writeSet = u => (u.wset || CT_CH).map(writeItem);
 const typeDrill = () => [...take(TYPE_W, 8).map(typeItem), ...take(TYPE_S, 2).map(typeItem)];
 const writeDrill = u => take(u.wset || CT_CH, 5).map(writeItem);
 
-return { COURSES, UNITS, UNIT_NAMES, POEMS, HOMO, TYPE_W, plain, writeSet, typeDrill, writeDrill, toneVars, _banks: { TM_G, VM_G, TD_G, LD1, LD2, LD3, GV_PK, BA_MC, RAD } };
+return { AUDIO, CLIPS, COURSES, UNITS, UNIT_NAMES, POEMS, HOMO, TYPE_W, plain, writeSet, typeDrill, writeDrill, toneVars, _banks: { TM_G, VM_G, TD_G, LD1, LD2, LD3, GV_PK, BA_MC, RAD } };
 })();
 if (typeof module !== 'undefined') module.exports = SOL;
