@@ -632,6 +632,38 @@ const writeSet = u => (u.wset || CT_CH).map(writeItem);
 const typeDrill = () => [...take(TYPE_W, 8).map(typeItem), ...take(TYPE_S, 2).map(typeItem)];
 const writeDrill = u => take(u.wset || CT_CH, 5).map(writeItem);
 
-return { AUDIO, CLIPS, COURSES, UNITS, UNIT_NAMES, POEMS, HOMO, TYPE_W, plain, writeSet, typeDrill, writeDrill, toneVars, _banks: { TM_G, VM_G, TD_G, LD1, LD2, LD3, GV_PK, BA_MC, RAD } };
+
+// ---- danh sách cô thu âm: mỗi mục một câu chữ, app phát đúng câu chữ đó ----
+const HZ = /[\u3400-\u9fff]/;
+const recKey = {
+  grid: (g) => (HZ.test(g[1] || '') ? g[1] : g[0]),
+  clip: (l) => l[0] || l[1],
+};
+function recGroups(LESSONS) {
+  const out = [];
+  const nm = COURSES[0].parts.find(p => p.id === 'nm'), ld = COURSES[0].parts.find(p => p.id === 'ld');
+  for (const id of nm.units) {
+    const u = UNITS[id], items = [];
+    for (const sl of (u.th || [])) {
+      if (sl.g) for (const g of sl.g) { const k = recKey.grid(g); if (k && !/^[a-zü]{1,4}$/i.test(k)) items.push({ k, zh: HZ.test(g[1] || '') ? g[1] : '', py: g[0], vi: g[2] || '' }); }
+      if (sl.poem) for (const [z, y] of sl.poem.l) items.push({ k: z, zh: z, py: y, vi: '' });
+    }
+    if (items.length) out.push({ id, part: 'Nhập môn', name: u.name, items });
+  }
+  for (const id of ld.units) {
+    const c = UNITS[id].clip;
+    out.push({ id, part: 'Luyện đọc', name: c.name, items: c.lines.map(l => ({ k: recKey.clip(l), zh: l[0], py: l[1], vi: l[2] || '' })) });
+  }
+  for (const L of LESSONS) {
+    if (!L.w) continue;
+    const items = L.w.map(x => { const a = x.split('|'); return { k: a[3] || a[0].replace('…', ''), zh: a[0], py: a[1], vi: a[2] }; })
+      .concat((L.s || []).map(a => ({ k: a[0], zh: a[0], py: a[1], vi: a[2] })));
+    out.push({ id: 'b' + L.id, part: 'Bài khoá', name: 'Bài ' + L.id + ' · ' + L.zh, items });
+  }
+  for (const g of out) { const seen = new Set(); g.items = g.items.filter(i => i.k && !seen.has(i.k) && seen.add(i.k)); }
+  return out;
+}
+
+return { AUDIO, recKey, recGroups, CLIPS, COURSES, UNITS, UNIT_NAMES, POEMS, HOMO, TYPE_W, plain, writeSet, typeDrill, writeDrill, toneVars, _banks: { TM_G, VM_G, TD_G, LD1, LD2, LD3, GV_PK, BA_MC, RAD } };
 })();
 if (typeof module !== 'undefined') module.exports = SOL;

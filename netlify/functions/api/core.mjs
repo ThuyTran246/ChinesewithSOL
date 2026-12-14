@@ -57,6 +57,8 @@ const K = {
   student: (ph) => `students/${ph}`,
   prog: (ph) => `progress/${ph}`,
   sess: (h) => `sess/${h}`,
+  audIdx: "audio/index",
+  aud: (id) => `audio/f/${id}`,
 };
 async function getJ(store, key) {
   try {
@@ -352,6 +354,53 @@ async function adminDelete(store, phone) {
   return json({ ok: true });
 }
 
+
+// ---- audio recorded by the teacher ----
+// index: { [text]: { id, v, mime, dur } }; file bytes in audio/f/<id>.
+const AUD_MAX = 1_500_000; // bytes after decoding
+const AUD_MIME = /^audio\/(webm|mp4|ogg|mpeg|wav|x-wav|aac|x-m4a)(;\s*codecs="?[\w.,\s-]{1,40}"?)?$/i;
+const audText = (t) => String(t ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 120);
+async function anyAuth(store, req) {
+  const s = await readSession(store, req);
+  if (s && s.role === "a") return adminAuth(store, req);
+  return studentAuth(store, req);
+}
+async function audioIndex(store) {
+  return (await getJ(store, K.audIdx)) || {};
+}
+async function audioFile(store, id) {
+  if (!/^[a-f0-9]{24}$/.test(id)) return err("Not found", 404);
+  const r = await store.getWithMetadata(K.aud(id), { type: "arrayBuffer" });
+  if (!r || !r.data) return err("Not found", 404);
+  const mime = (r.metadata && r.metadata.mime) || "audio/webm";
+  return new Response(r.data, { headers: { "content-type": mime, "cache-control": "private, max-age=31536000, immutable" } });
+}
+async function audioSave(store, body) {
+  const text = audText(body.text);
+  if (!text) return err("Thiếu chữ cần thu âm.");
+  const mime = String(body.mime || "").trim();
+  if (!AUD_MIME.test(mime)) return err("Định dạng âm thanh chưa hỗ trợ.");
+  const b64 = String(body.data || "");
+  if (!b64 || b64.length > AUD_MAX * 1.4) return err("File thu âm quá lớn, chị thu ngắn hơn nhé.");
+  const buf = Buffer.from(b64, "base64");
+  if (!buf.length || buf.length > AUD_MAX) return err("File thu âm quá lớn, chị thu ngắn hơn nhé.");
+  const id = sha("aud:" + text).slice(0, 24);
+  await store.set(K.aud(id), buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), { metadata: { mime } });
+  const idx = await audioIndex(store);
+  idx[text] = { id, v: Date.now().toString(36), mime, dur: Math.max(0, Math.min(60, Number(body.dur) || 0)) };
+  await put(store, K.audIdx, idx);
+  return json({ ok: true, text, ...idx[text] });
+}
+async function audioDelete(store, id) {
+  const idx = await audioIndex(store);
+  const text = Object.keys(idx).find((t) => idx[t].id === id);
+  if (!text) return err("Not found", 404);
+  delete idx[text];
+  await put(store, K.audIdx, idx);
+  await store.delete(K.aud(id));
+  return json({ ok: true });
+}
+
 // ---- router ----
 export async function handle(req, { store, user = null }) {
   const url = new URL(req.url);
@@ -376,6 +425,18 @@ export async function handle(req, { store, user = null }) {
       return err("Not found", 404);
     }
 
+    if (path === "/audio" && m === "GET") {
+      const a = await anyAuth(store, req);
+      if (a.error) return a.error;
+      return json({ audio: await audioIndex(store) });
+    }
+    const am = path.match(/^\/audio\/([a-f0-9]{24})$/);
+    if (am && m === "GET") {
+      const a = await anyAuth(store, req);
+      if (a.error) return a.error;
+      return await audioFile(store, am[1]);
+    }
+
     if (path === "/admin/status" && m === "GET") return await adminStatus(store, user);
     if (path === "/admin/setup" && m === "POST") return await adminSetup(store, user, body);
     if (path === "/admin/login" && m === "POST") return await adminLogin(store, body);
@@ -386,6 +447,9 @@ export async function handle(req, { store, user = null }) {
       if (path === "/admin/logout" && m === "POST") { await store.delete(a.sess.key); return json({ ok: true }); }
       if (path === "/admin/students" && m === "GET") return await adminList(store);
       if (path === "/admin/students" && m === "POST") return await adminAdd(store, body);
+      if (path === "/admin/audio" && m === "POST") return await audioSave(store, body);
+      const dm = path.match(/^\/admin\/audio\/([a-f0-9]{24})$/);
+      if (dm && m === "DELETE") return await audioDelete(store, dm[1]);
       const mm = path.match(/^\/admin\/students\/([^/]+)$/);
       if (mm) {
         const phone = normPhone(decodeURIComponent(mm[1]));

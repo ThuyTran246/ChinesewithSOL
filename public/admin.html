@@ -53,6 +53,16 @@ dialog::backdrop{background:rgba(20,0,6,.45)}
 .grid2 label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20}
 .hidden{display:none!important}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{min-height:36px;padding:6px 12px;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ri .zh{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:26px;line-height:1.25;font-weight:700}
+.ri .py{color:var(--red);font-weight:600}.ri .vi{color:var(--soft);font-size:13px}
+.ri .acts{display:flex;gap:6px;align-items:center}
+.ri.cur{background:var(--pinkbg);margin:0 -10px;padding:12px 10px;border-radius:12px}
+button.rec{background:var(--red);color:#fff;min-width:92px}button.rec.on{background:var(--ink);color:var(--bg);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--ok)}
 @media (max-width:700px){.hide-sm{display:none}}
 </style>
 </head>
@@ -61,6 +71,7 @@ dialog::backdrop{background:rgba(20,0,6,.45)}
 <main id="app"><p class="muted">Đang tải…</p></main>
 <dialog id="dlg"></dialog>
 <script src="/course.js"></script>
+<script src="/lessons.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
@@ -123,6 +134,7 @@ function dash(){
    <div class="stat"><b>${week}</b><span>có học tuần này</span></div>
    <div class="stat"><b>${idle}</b><span>chưa học 7 ngày qua</span></div>
   </div>
+  <div class="card row"><div class="grow"><h2>Giọng đọc của cô</h2><p class="muted" style="margin:0" id="recsum">Chị thu âm từng từ, từng câu. Thu xong mục nào, học viên nghe được mục đó.</p></div><button class="pri" id="gorec">Thu âm giọng đọc</button></div>
   <div class="card">
    <h2>Thêm học viên</h2>
    <p class="muted">Mỗi dòng một người: <b>số điện thoại, tên hiển thị, lớp</b>. Ví dụ: <code>0912345678, Chị Lan, 1.3</code>. Tên hiển thị sẽ hiện trên bảng xếp hạng, số điện thoại thì không.</p>
@@ -138,6 +150,8 @@ function dash(){
    <div class="tw" id="tbl"></div>
   </div>`;
   $('#add').onclick=addRows;
+  $('#gorec').onclick=()=>recView();
+  api('/audio').then(j=>{const n=Object.keys(j.audio||{}).length,t=allKeys().size;const e=$('#recsum');if(e)e.textContent=`Đã thu ${n}/${t} mục. Thu xong mục nào, học viên nghe được mục đó.`}).catch(()=>{});
   $('#q').oninput=e=>{filter.q=e.target.value;table()};
   $('#cls').onchange=e=>{filter.cls=e.target.value;table()};
   $('#csv').onclick=csv;
@@ -217,6 +231,66 @@ async function detail(phone){
   $('#del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.c){b.dataset.c=1;b.textContent='Bấm lần nữa để xoá hẳn (mất cả lịch sử học)';return}
     try{await api('/admin/students/'+encodeURIComponent(phone),{method:'DELETE'});toast('Đã xoá');close()}catch(x){toast(x.message)}};
 }
+
+// ---- thu âm giọng đọc ----
+const GROUPS=(typeof SOL!=='undefined'&&typeof LESSONS!=='undefined')?SOL.recGroups(LESSONS):[];
+const allKeys=()=>new Set(GROUPS.flatMap(g=>g.items.map(i=>i.k)));
+let R={g:GROUPS[0]&&GROUPS[0].id,only:false,idx:{},stream:null,mr:null,key:null,t0:0,timer:null,play:null};
+const RMIME=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+function recMime(){if(typeof MediaRecorder==='undefined')return null;for(const m of RMIME){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''}
+async function recView(){
+  try{R.idx=(await api('/audio')).audio||{}}catch(e){return toast(e.message)}
+  recDraw();
+}
+function recDraw(){
+  const parts=[...new Set(GROUPS.map(g=>g.part))],g=GROUPS.find(x=>x.id===R.g)||GROUPS[0];
+  const done=k=>!!R.idx[k],tot=allKeys(),nd=[...tot].filter(done).length;
+  const items=g.items.filter(i=>!R.only||!done(i.k));
+  app.innerHTML=`<div class="card"><div class="row"><button id="rback">‹ Danh sách học viên</button><h2 class="grow" style="margin:0">Thu âm giọng đọc</h2></div>
+   <div class="prog" aria-hidden="true"><i style="width:${tot.size?Math.round(nd*100/tot.size):0}%"></i></div><p class="muted" style="margin:0">Đã thu ${nd}/${tot.size} mục. Bấm <b>● Thu</b>, đọc, rồi bấm <b>■ Xong</b>: bản thu tự lưu và chuyển sang mục kế tiếp. Nên đọc rõ, hơi chậm, mỗi mục một lần, để máy cách miệng khoảng một gang tay.</p>
+   ${recMime()===null?'<p class="err">Trình duyệt này chưa thu âm được. Chị mở trang này bằng Chrome hoặc Safari mới nhé.</p>':''}</div>
+  <div class="card">${parts.map(p=>`<p class="muted" style="margin:8px 0 6px;font-weight:600">${esc(p)}</p><div class="chips">${GROUPS.filter(x=>x.part===p).map(x=>{const n=x.items.filter(i=>done(i.k)).length;return`<button class="chip" data-g="${x.id}" aria-pressed="${x.id===g.id}">${esc(x.name)} · ${n}/${x.items.length}</button>`}).join('')}</div>`).join('')}
+   <div class="row" style="margin-top:12px"><label class="row" style="gap:6px"><input type="checkbox" id="only" ${R.only?'checked':''} style="min-height:0"> Chỉ hiện mục chưa thu</label></div></div>
+  <div class="card"><h2>${esc(g.name)}</h2>${items.length?items.map(i=>`<div class="ri${R.key===i.k?' cur':''}" data-k="${esc(i.k)}"><div>${i.zh?`<div class="zh">${esc(i.zh)}</div>`:''}<div class="py">${esc(i.py)}</div>${i.vi?`<div class="vi">${esc(i.vi)}</div>`:''}</div>
+    <div class="acts">${done(i.k)?'<button data-pl aria-label="Nghe lại">▶</button>':''}<button class="rec" data-rc>${done(i.k)?'● Thu lại':'● Thu'}</button>${done(i.k)?'<button class="dan" data-del aria-label="Xoá bản thu">✕</button>':''}</div></div>`).join(''):'<p class="muted">Phần này đã thu đủ.</p>'}</div>`;
+  $('#rback').onclick=()=>{recStop(true);dash()};
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{recStop(true,false);R.g=b.dataset.g;R.key=null;recDraw();window.scrollTo(0,0)});
+  $('#only').onchange=e=>{R.only=e.target.checked;recDraw()};
+  app.querySelectorAll('.ri').forEach(row=>{const k=row.dataset.k;
+    row.querySelector('[data-rc]').onclick=()=>R.mr&&R.key===k?recStop(false):recStart(k);
+    const pl=row.querySelector('[data-pl]');if(pl)pl.onclick=()=>recPlay(k);
+    const dl=row.querySelector('[data-del]');if(dl)dl.onclick=async e=>{const b=e.currentTarget;if(!b.dataset.c){b.dataset.c=1;b.textContent='Xoá?';return}
+      try{await api('/admin/audio/'+R.idx[k].id,{method:'DELETE'});delete R.idx[k];recDraw()}catch(x){toast(x.message)}};
+  });
+}
+async function recStart(k){
+  if(R.mr)recStop(true,false);
+  const mime=recMime();if(mime===null)return toast('Trình duyệt này chưa thu âm được.');
+  try{if(!R.stream||!R.stream.active)R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){return toast('Chưa dùng được micro. Chị cho phép trang này dùng micro rồi thử lại nhé.')}
+  const chunks=[];let mr;try{mr=mime?new MediaRecorder(R.stream,{mimeType:mime}):new MediaRecorder(R.stream)}catch(e){return toast('Không bắt đầu thu được: '+e.message)}
+  R.mr=mr;R.key=k;const t0=Date.now();
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{const dur=(Date.now()-t0)/1000,cancel=!!mr._cancel;if(R.mr===mr){R.mr=null;clearTimeout(R.timer)}
+    if(cancel||!chunks.length){if(!R.mr)recDraw();return}
+    const type=(mr.mimeType||mime||chunks[0].type||'audio/webm');const blob=new Blob(chunks,{type});
+    if(dur<0.4){toast('Bản thu ngắn quá, chị thu lại nhé.');recDraw();return}
+    try{const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+      const j=await api('/admin/audio',{method:'POST',body:{text:k,mime:type,data,dur:Math.round(dur*10)/10}});
+      R.idx[k]={id:j.id,v:j.v,mime:j.mime,dur:j.dur};
+      const g=GROUPS.find(x=>x.id===R.g),list=g.items.filter(i=>!R.only||!R.idx[i.k]||i.k===k),pos=list.findIndex(i=>i.k===k);
+      const nx=list.slice(pos+1).find(i=>!R.idx[i.k]);R.key=nx?nx.k:null;recDraw();
+      const el=R.key&&[...app.querySelectorAll('.ri')].find(r=>r.dataset.k===R.key);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.querySelector('[data-rc]').focus()}
+    }catch(x){toast('Chưa lưu được: '+x.message);recDraw()}};
+  mr.start();clearTimeout(R.timer);R.timer=setTimeout(()=>{if(R.mr===mr)recStop(false)},20000);
+  const row=[...app.querySelectorAll('.ri')].find(r=>r.dataset.k===k);app.querySelectorAll('.ri').forEach(r=>r.classList.toggle('cur',r===row));
+  if(row){const b=row.querySelector('[data-rc]');b.classList.add('on');b.textContent='■ Xong'}
+}
+function recStop(cancel,release=cancel){if(R.mr){R.mr._cancel=!!cancel;try{R.mr.stop()}catch(e){}if(cancel)R.mr=null}if(release&&R.stream){R.stream.getTracks().forEach(t=>t.stop());R.stream=null}}
+async function recPlay(k){const r=R.idx[k];if(!r)return;try{
+  const res=await fetch('/api/audio/'+r.id+'?v='+r.v,{headers:{authorization:'Bearer '+token}});if(!res.ok)throw new Error('Không mở được bản thu.');
+  const u=URL.createObjectURL(await res.blob());if(R.play)R.play.pause();R.play=new Audio(u);R.play.onended=()=>URL.revokeObjectURL(u);await R.play.play()}catch(e){toast(e.message||'Không phát được.')}}
+
 $('#logout').onclick=async()=>{try{await api('/admin/logout',{method:'POST'})}catch(e){}setToken(null);start()};
 start();
 }
